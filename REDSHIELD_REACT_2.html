@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REDSHIELD '26 — Crime Predictive Intelligence</title>
+
+<!-- React + ReactDOM -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<!-- Babel for JSX in browser -->
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#030712;--bg1:#060f1e;--bg2:#0a1628;--bg3:#0f1f36;
+  --red:#ff2244;--orange:#ff7c1f;--blue:#00c8ff;--green:#00ff88;
+  --purple:#c084fc;--yellow:#fbbf24;--pink:#f472b6;
+  --text1:#f0f8ff;--text2:#94a3b8;--text3:#475569;
+  --border:#1e3a5f;
+}
+html,body,#root{height:100%;overflow:hidden;background:var(--bg0);font-family:'Inter',sans-serif;color:var(--text1)}
+
+/* ── SCROLLBARS ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* ── LOGIN PAGE ── */
+.login-page{
+  height:100vh;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 20% 50%,rgba(255,34,68,0.08) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 20%,rgba(0,200,255,0.06) 0%,transparent 60%),
+             var(--bg0);
+  position:relative;overflow:hidden;
+}
+.login-bg-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(30,58,95,0.3) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(30,58,95,0.3) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;
+}
+.login-card{
+  background:var(--bg2);border:1px solid var(--border);border-radius:16px;
+  padding:40px;width:420px;position:relative;z-index:1;
+  box-shadow:0 0 60px rgba(255,34,68,0.1),0 0 120px rgba(0,0,0,0.5);
+}
+.login-card::before{
+  content:'';position:absolute;top:0;left:40px;right:40px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--red),var(--orange),transparent);
+  border-radius:2px;
+}
+.login-logo{display:flex;align-items:center;gap:14px;margin-bottom:32px;justify-content:center}
+.login-hex{
+  width:52px;height:52px;background:linear-gradient(135deg,var(--red),var(--orange));
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  animation:hex-pulse 2.5s ease-in-out infinite;
+}
+@keyframes hex-pulse{0%,100%{filter:drop-shadow(0 0 6px rgba(255,34,68,0.6))}50%{filter:drop-shadow(0 0 16px rgba(255,34,68,0.9))}}
+.login-brand{font-family:'Orbitron',monospace;font-size:28px;font-weight:900;letter-spacing:4px;
+  background:linear-gradient(90deg,var(--red),var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.login-tagline{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px}
+
+.login-tabs{display:flex;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:24px}
+.ltab{flex:1;padding:8px;border:none;background:transparent;color:var(--text3);border-radius:6px;
+  cursor:pointer;font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:1px;transition:all 0.2s}
+.ltab.active{background:var(--bg2);color:var(--text1);box-shadow:0 1px 4px rgba(0,0,0,0.4)}
+
+.login-field{margin-bottom:16px}
+.login-field label{display:block;font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;font-family:'Share Tech Mono',monospace}
+.login-field input,.login-field select{
+  width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text1);
+  padding:11px 14px;border-radius:8px;font-family:'Inter',sans-serif;font-size:13px;outline:none;
+  transition:all 0.2s;
+}
+.login-field input:focus,.login-field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,200,255,0.1)}
+.login-field input::placeholder{color:var(--text3)}
+
+.login-btn{
+  width:100%;padding:13px;background:linear-gradient(135deg,var(--red),var(--orange));
+  border:none;color:white;border-radius:8px;font-family:'Orbitron',monospace;font-size:12px;
+  font-weight:700;letter-spacing:2px;cursor:pointer;transition:all 0.2s;margin-top:8px;
+}
+.login-btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(255,34,68,0.4)}
+.login-btn:active{transform:translateY(0)}
+.login-btn:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+
+.login-error{background:rgba(255,34,68,0.1);border:1px solid rgba(255,34,68,0.3);border-radius:6px;
+  padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:14px;text-align:center}
+.login-success{background:rgba(0,255,136,0.1);border:1px solid rgba(0,255,136,0.3);border-radius:6px;
+  padding:10px 14px;font-size:12px;color:var(--green);margin-bottom:14px;text-align:center}
+
+.login-divider{text-align:center;color:var(--text3);font-size:11px;margin:16px 0;display:flex;align-items:center;gap:10px}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.demo-accounts{background:var(--bg3);border-radius:8px;padding:12px;margin-top:16px}
+.demo-title{font-size:10px;color:var(--text3);letter-spacing:1px;font-family:'Share Tech Mono',monospace;margin-bottom:8px}
+.demo-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(30,58,95,0.5);cursor:pointer;transition:all 0.15s;border-radius:4px;padding:5px 6px}
+.demo-row:last-child{border:none}
+.demo-row:hover{background:rgba(0,200,255,0.05)}
+.demo-badge{font-size:9px;padding:2px 7px;border-radius:8px;font-family:'Share Tech Mono',monospace;font-weight:600}
+.badge-sp{background:rgba(255,34,68,0.2);color:var(--red);border:1px solid rgba(255,34,68,0.3)}
+.badge-si{background:rgba(0,200,255,0.15);color:var(--blue);border:1px solid rgba(0,200,255,0.3)}
+.badge-co{background:rgba(251,191,36,0.2);color:var(--yellow);border:1px solid rgba(251,191,36,0.3)}
+.demo-cred{font-size:10px;color:var(--text2);font-family:'Share Tech Mono',monospace}
+
+/* ── MAIN APP LAYOUT ── */
+.app{height:100vh;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.hdr{
+  flex-shrink:0;height:54px;
+  background:linear-gradient(90deg,#030712,#060f1e 40%,#0a0a1e 60%,#030712);
+  border-bottom:1px solid var(--red);display:flex;align-items:center;padding:0 14px;gap:12px;
+  position:relative;z-index:1000;
+}
+.hdr::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--red) 30%,var(--orange) 50%,var(--red) 70%,transparent);
+  animation:hdr-glow 3s ease-in-out infinite}
+@keyframes hdr-glow{0%,100%{opacity:0.6}50%{opacity:1}}
+.logo-hex{width:36px;height:36px;background:linear-gradient(135deg,var(--red),var(--orange));
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+  display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.logo-name{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;letter-spacing:3px;
+  background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:7px;color:var(--text3);letter-spacing:2px}
+.ticker-wrap{flex:1;overflow:hidden;background:rgba(255,34,68,0.05);border:1px solid rgba(255,34,68,0.2);
+  border-radius:18px;height:24px;display:flex;align-items:center;padding:0 12px}
+.ticker-inner{white-space:nowrap;font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--red);
+  display:inline-block;animation:ticker 30s linear infinite}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.hpill{display:flex;align-items:center;gap:5px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:3px 10px;font-size:11px;white-space:nowrap;flex-shrink:0}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s ease-in-out infinite}
+.dot.r{background:var(--red)}.dot.o{background:var(--orange)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.live-pill{background:rgba(255,34,68,0.12);border:1px solid var(--red);color:var(--red);
+  padding:2px 9px;border-radius:10px;font-size:9px;font-family:'Share Tech Mono',monospace;
+  letter-spacing:2px;animation:blink 2s ease-in-out infinite;flex-shrink:0}
+.hdr-time{font-family:'Orbitron',monospace;font-size:11px;color:var(--blue);letter-spacing:1px;flex-shrink:0}
+.user-pill{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border);
+  border-radius:14px;padding:4px 12px;font-size:11px;flex-shrink:0;cursor:pointer}
+.user-avatar{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--orange));
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:'Orbitron',monospace}
+.logout-btn{background:transparent;border:1px solid rgba(255,34,68,0.4);color:var(--red);
+  padding:3px 10px;border-radius:8px;font-size:10px;cursor:pointer;font-family:'Orbitron',monospace;
+  letter-spacing:1px;transition:all 0.2s;flex-shrink:0}
+.logout-btn:hover{background:rgba(255,34,68,0.1)}
+
+/* ── BODY LAYOUT ── */
+.body-wrap{flex:1;min-height:0;display:grid;grid-template-columns:280px 1fr 310px;overflow:hidden}
+
+/* ── SIDEBARS ── */
+.sl,.sr{height:100%;overflow-y:auto;overflow-x:hidden;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--bg1);scrollbar-width:thin}
+.sl{border-right:1px solid var(--border);scrollbar-color:var(--blue) var(--bg0)}
+.sr{border-left:1px solid var(--border);scrollbar-color:var(--red) var(--bg0)}
+.sl::-webkit-scrollbar-thumb{background:rgba(0,200,255,0.4);border-radius:3px}
+.sr::-webkit-scrollbar-thumb{background:rgba(255,34,68,0.4);border-radius:3px}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px;flex-shrink:0;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;width:2px;height:100%;background:linear-gradient(180deg,var(--blue),transparent)}
+.card.r::before{background:linear-gradient(180deg,var(--red),transparent)}
+.card.g::before{background:linear-gradient(180deg,var(--green),transparent)}
+.card.p::before{background:linear-gradient(180deg,var(--purple),transparent)}
+.card.o::before{background:linear-gradient(180deg,var(--orange),transparent)}
+.card.y::before{background:linear-gradient(180deg,var(--yellow),transparent)}
+.ct{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:3px;color:var(--text3);
+  text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ct::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+
+/* ── FORM CONTROLS ── */
+.fl{font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:3px;font-family:'Share Tech Mono',monospace}
+.app select,.app input[type=date],.app input[type=time],.app input[type=text]{
+  background:var(--bg3);border:1px solid var(--border);color:var(--text1);
+  padding:7px 10px;border-radius:6px;font-family:'Inter',sans-serif;font-size:12px;
+  width:100%;outline:none;transition:all 0.2s;
+}
+.app select:focus,.app input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,200,255,0.1)}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-red{background:linear-gradient(135deg,var(--red),var(--orange));border:none;color:white;
+  padding:9px;border-radius:7px;font-family:'Orbitron',monospace;font-size:10px;font-weight:700;
+  letter-spacing:2px;cursor:pointer;width:100%;transition:all 0.2s}
+.btn-red:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(255,34,68,0.4)}
+.btn-blue{background:transparent;border:1px solid var(--blue);color:var(--blue);padding:7px;
+  border-radius:7px;font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;cursor:pointer;width:100%;transition:all 0.2s}
+.btn-blue:hover{background:rgba(0,200,255,0.1)}
+.tabs{display:flex;gap:3px;background:var(--bg3);border-radius:7px;padding:3px;margin-bottom:10px}
+.tab{flex:1;padding:6px;border:none;background:transparent;color:var(--text3);border-radius:5px;
+  cursor:pointer;font-family:'Orbitron',monospace;font-size:8px;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;transition:all 0.2s}
+.tab.active{background:var(--bg2);color:var(--text1)}
+
+/* ── STATS ── */
+.stats-g{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.stat{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:0 0 8px 8px}
+.stat.b::after{background:var(--blue)}.stat.r::after{background:var(--red)}
+.stat.g::after{background:var(--green)}.stat.o::after{background:var(--orange)}
+.sv{font-family:'Orbitron',monospace;font-size:22px;font-weight:700;line-height:1}
+.sl2{font-size:8px;color:var(--text3);letter-spacing:1px;margin-top:3px}
+.sv.b{color:var(--blue)}.sv.r{color:var(--red)}.sv.g{color:var(--green)}.sv.o{color:var(--orange)}
+
+/* ── CHART ── */
+.bchart{display:flex;align-items:flex-end;gap:3px;height:90px;padding:0 2px}
+.bar{flex:1;border-radius:3px 3px 0 0;cursor:pointer;transition:height 0.8s cubic-bezier(0.34,1.56,0.64,1)}
+.bar:hover{filter:brightness(1.3)}
+.blabels{display:flex;gap:3px;padding:3px 2px 0}
+.blbl{flex:1;text-align:center;font-size:8px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── PREDICTION ── */
+.prow{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.plbl{font-size:10px;color:var(--text2);width:100px;flex-shrink:0}
+.pbar{flex:1;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width 1.2s ease}
+.ppct-wrap{display:flex;flex-direction:column;align-items:flex-end;min-width:56px}
+.ppct{font-family:'Share Tech Mono',monospace;font-size:11px}
+.plvl{font-size:8px;letter-spacing:.5px}
+
+/* ── PATROL ── */
+.punit{display:flex;align-items:center;gap:8px;padding:9px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:7px;margin-bottom:6px;cursor:pointer;transition:all 0.2s}
+.punit:hover{border-color:var(--blue);background:rgba(0,200,255,0.04)}
+.picon{font-size:20px;width:26px;text-align:center;flex-shrink:0;line-height:1}
+.pname-row{display:flex;align-items:center;gap:5px}
+.pname{font-size:11px;font-weight:600}
+.ploc{font-size:9px;color:var(--text3);font-family:'Share Tech Mono',monospace;margin-top:1px}
+.pdot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s ease-in-out infinite;margin-left:auto;flex-shrink:0}
+.pdot.off{background:var(--text3);animation:none}
+.fuel-bar{margin-top:3px;height:3px;background:var(--bg0);border-radius:2px;overflow:hidden}
+
+/* ── FIR LIST ── */
+.frow{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:9px;
+  cursor:pointer;transition:all 0.2s;margin-bottom:5px;position:relative}
+.frow:hover{border-color:var(--blue);transform:translateX(2px)}
+.fid{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--text3)}
+.ftype{font-size:11px;font-weight:600;margin-top:1px}
+.fmeta{font-size:9px;color:var(--text2);margin-top:2px;display:flex;justify-content:space-between}
+.fsev{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%}
+
+/* ── IPC ── */
+.ipc-s{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:6px 10px;
+  font-size:11px;color:var(--text1);width:100%;outline:none;font-family:'Share Tech Mono',monospace;
+  letter-spacing:1px;margin-bottom:7px}
+.ipc-s:focus{border-color:var(--blue)}
+.ipc-l{max-height:200px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.irow{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid rgba(30,58,95,0.4);align-items:flex-start}
+.irow:last-child{border:none}
+.ino{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--orange);width:36px;flex-shrink:0}
+.idsc{font-size:10px;color:var(--text2)}
+
+/* ── SOS ── */
+.sos-btn{width:100%;padding:14px;border:2px solid var(--red);border-radius:10px;
+  background:rgba(255,34,68,0.08);color:var(--red);font-family:'Orbitron',monospace;font-size:13px;
+  font-weight:900;letter-spacing:3px;cursor:pointer;transition:all 0.2s}
+.sos-btn:hover{background:rgba(255,34,68,0.15);box-shadow:0 0 30px rgba(255,34,68,0.4);transform:scale(1.02)}
+.sos-btn.active{animation:sos-pulse 1s ease-in-out infinite;background:rgba(255,34,68,0.2)}
+@keyframes sos-pulse{0%,100%{box-shadow:0 0 8px rgba(255,34,68,0.4)}50%{box-shadow:0 0 35px rgba(255,34,68,0.8)}}
+.dispatch-info{background:rgba(0,255,136,0.06);border:1px solid rgba(0,255,136,0.25);border-radius:8px;padding:10px;margin-top:8px}
+.di-row{display:flex;justify-content:space-between;font-size:10px;padding:3px 0;color:var(--text2)}
+.di-row span:last-child{color:var(--green);font-weight:600}
+
+/* ── AI CHAT ── */
+.ai-chat{max-height:200px;overflow-y:auto;margin-bottom:8px;scrollbar-width:thin;scrollbar-color:var(--purple) transparent}
+.ai-msg{padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.5;margin-bottom:6px}
+.ai-msg.user{background:rgba(0,200,255,0.1);border:1px solid rgba(0,200,255,0.2);text-align:right}
+.ai-msg.bot{background:rgba(192,132,252,0.1);border:1px solid rgba(192,132,252,0.2)}
+.ai-input-wrap{display:flex;gap:6px}
+.ai-input{flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text1);
+  padding:7px 10px;border-radius:6px;font-size:11px;outline:none}
+.ai-input:focus{border-color:var(--purple)}
+.ai-send{background:var(--purple);border:none;color:white;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+
+/* ── WEATHER ── */
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.witem{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:8px;text-align:center}
+.wicon{font-size:20px;display:block;margin-bottom:3px}
+.wval{font-family:'Orbitron',monospace;font-size:13px;font-weight:700;color:var(--blue)}
+.wlbl{font-size:8px;color:var(--text3);letter-spacing:1px}
+.corr-bar{height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;margin:2px 0 6px}
+.corr-fill{height:100%;border-radius:3px;transition:width 1s ease}
+
+/* ── RADAR ── */
+.radar-wrap{position:relative;width:170px;height:170px;margin:0 auto}
+.radar-svg{width:100%;height:100%}
+.radar-sweep{transform-origin:85px 85px;animation:sweep 3s linear infinite}
+@keyframes sweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.radar-blip{animation:blip-fade 3s ease-in-out infinite}
+@keyframes blip-fade{0%,100%{opacity:0}20%,60%{opacity:1}80%{opacity:.3}}
+
+/* ── RANK ── */
+.rank-row{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:7px;margin-bottom:5px;transition:all 0.2s}
+.rank-row:hover{border-color:rgba(255,34,68,0.3)}
+.rank-num{font-family:'Orbitron',monospace;font-size:14px;font-weight:900;width:24px;flex-shrink:0}
+.rank-area{flex:1}
+.rank-name{font-size:11px;font-weight:600}
+.rank-count{font-size:9px;color:var(--text3);font-family:'Share Tech Mono',monospace}
+.rank-bar-w{width:60px;height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden}
+.rank-bar-f{height:100%;border-radius:2px;transition:width 1s ease}
+
+/* ── MAP ── */
+.map-wrap{position:relative;overflow:hidden}
+#map{width:100%;height:100%}
+.map-btns{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:500;flex-wrap:wrap;justify-content:center}
+.mb{background:rgba(6,15,30,0.9);border:1px solid var(--border);color:var(--text2);padding:6px 12px;
+  border-radius:18px;font-family:'Orbitron',monospace;font-size:9px;font-weight:700;letter-spacing:1px;
+  cursor:pointer;transition:all 0.2s;backdrop-filter:blur(8px)}
+.mb:hover,.mb.active{background:var(--blue);color:#000;border-color:var(--blue);box-shadow:0 0 12px rgba(0,200,255,0.4)}
+.mb.danger.active{background:var(--red);color:white;border-color:var(--red)}
+
+/* ── NOTIFICATIONS ── */
+.notif-wrap{position:fixed;top:66px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.notif{background:var(--bg2);border-radius:10px;padding:12px 16px;min-width:260px;animation:notif-in 0.3s cubic-bezier(0.34,1.56,0.64,1);pointer-events:auto}
+.notif.ok{border:1px solid var(--green)}.notif.err{border:1px solid var(--red)}.notif.info{border:1px solid var(--blue)}
+.ntitle{font-family:'Orbitron',monospace;font-weight:700;font-size:11px;letter-spacing:1px}
+.nmsg{font-size:10px;color:var(--text3);margin-top:3px}
+@keyframes notif-in{from{transform:translateX(100px) scale(.8);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}
+
+/* ── SCROLL HINT ── */
+.scroll-hint{flex-shrink:0;height:18px;display:flex;align-items:center;justify-content:center}
+.scroll-hint span{font-size:8px;color:var(--text3);font-family:'Share Tech Mono',monospace;letter-spacing:2px;animation:blink 2s ease-in-out infinite}
+
+@keyframes pulse-m{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.8;transform:scale(1.1)}}
+
+/* ── LEAFLET POPUP DARK THEME ── */
+.leaflet-popup-content-wrapper{
+  background:#0a1628 !important;
+  border:1px solid #1e3a5f !important;
+  border-radius:12px !important;
+  box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 0 1px rgba(0,200,255,0.1) !important;
+  padding:0 !important;
+}
+.leaflet-popup-content{
+  margin:0 !important;
+  padding:14px 16px !important;
+  color:#e8f4ff !important;
+}
+.leaflet-popup-tip-container .leaflet-popup-tip{
+  background:#0a1628 !important;
+  box-shadow:none !important;
+}
+.leaflet-popup-close-button{
+  color:#94a3b8 !important;
+  font-size:18px !important;
+  top:8px !important;
+  right:10px !important;
+  width:24px !important;
+  height:24px !important;
+  line-height:24px !important;
+}
+.leaflet-popup-close-button:hover{
+  color:#ff2244 !important;
+  background:rgba(255,34,68,0.1) !important;
+  border-radius:4px !important;
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ═══════════════════════════════════════
+// POLICE ACCOUNTS DATABASE
+// ═══════════════════════════════════════
+const POLICE_ACCOUNTS = [
+  { id:'SP001', name:'S.P. Rajan', role:'Superintendent of Police', badge:'SP', rank:'SP', password:'sp123', station:'District HQ', access:'full' },
+  { id:'SI001', name:'R. Murugan', role:'Sub-Inspector', badge:'SI', rank:'SI', password:'si123', station:'Central PS', access:'station' },
+  { id:'SI002', name:'K. Priya', role:'Sub-Inspector (Women Cell)', badge:'SI', rank:'SI', password:'si456', station:'Srirangam PS', access:'station' },
+  { id:'CO001', name:'A. Selvam', role:'Circle Inspector', badge:'CI', rank:'CI', password:'ci123', station:'Ariyamangalam PS', access:'circle' },
+  { id:'HO001', name:'T. Kannan', role:'Head Constable', badge:'HC', rank:'HC', password:'hc123', station:'Woraiyur PS', access:'station' },
+];
+
+// ═══════════════════════════════════════
+// FIR DATABASE (101 records)
+// ═══════════════════════════════════════
+const DB=[
+  {id:"FIR-2024-001",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.7905,lng:78.7047,area:"Srirangam",ps:"Srirangam PS",date:"2024-01-15",time:"22:30",severity:5,victim:"Male",accused:"Known",status:"Under Investigation"},
+  {id:"FIR-2024-002",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.8231,lng:78.6831,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-03-22",time:"01:15",severity:5,victim:"Male",accused:"Unknown",status:"Chargesheeted"},
+  {id:"FIR-2024-003",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.7652,lng:78.7343,area:"Woraiyur",ps:"Woraiyur PS",date:"2024-06-10",time:"21:00",severity:5,victim:"Female",accused:"Family Member",status:"Arrested"},
+  {id:"FIR-2024-004",ipc:"376",act:"IPC",crimeType:"Rape",lat:10.8051,lng:78.6858,area:"Thillai Nagar",ps:"Central PS",date:"2024-02-11",time:"20:00",severity:5,victim:"Female",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-005",ipc:"376",act:"IPC",crimeType:"Rape",lat:10.7762,lng:78.7214,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-05-19",time:"23:45",severity:5,victim:"Minor",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-006",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.7982,lng:78.7203,area:"Chinthamani",ps:"Srirangam PS",date:"2024-01-28",time:"19:30",severity:4,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-007",ipc:"395",act:"IPC",crimeType:"Dacoity",lat:10.8121,lng:78.6743,area:"Palakarai",ps:"Central PS",date:"2024-04-05",time:"02:00",severity:5,victim:"Shop Owner",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-008",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.7845,lng:78.7089,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-07-14",time:"20:15",severity:4,victim:"Female",accused:"Unknown",status:"Chargesheeted"},
+  {id:"FIR-2024-009",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.8198,lng:78.7156,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-08-22",time:"21:30",severity:4,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-010",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.7934,lng:78.7012,area:"Srirangam",ps:"Srirangam PS",date:"2024-01-05",time:"15:00",severity:2,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-011",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8067,lng:78.6921,area:"Thillai Nagar",ps:"Central PS",date:"2024-02-18",time:"11:30",severity:2,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-012",ipc:"380",act:"IPC",crimeType:"House Breaking",lat:10.7723,lng:78.7289,area:"Woraiyur",ps:"Woraiyur PS",date:"2024-03-09",time:"03:00",severity:3,victim:"Family",accused:"Unknown",status:"Arrested"},
+  {id:"FIR-2024-013",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8234,lng:78.6867,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-04-12",time:"16:45",severity:2,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-014",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.7891,lng:78.7178,area:"Chinthamani",ps:"Srirangam PS",date:"2024-05-30",time:"14:00",severity:2,victim:"Female",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-015",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8012,lng:78.6834,area:"Palakarai",ps:"Central PS",date:"2024-06-25",time:"09:00",severity:2,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-016",ipc:"354",act:"IPC",crimeType:"Harassment (Women)",lat:10.7967,lng:78.6989,area:"Srirangam",ps:"Srirangam PS",date:"2024-03-17",time:"18:30",severity:3,victim:"Female",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-017",ipc:"509",act:"IPC",crimeType:"Harassment (Women)",lat:10.8089,lng:78.6912,area:"Thillai Nagar",ps:"Central PS",date:"2024-05-22",time:"19:00",severity:3,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-018",ipc:"354",act:"IPC",crimeType:"Harassment (Women)",lat:10.7812,lng:78.7198,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-07-08",time:"20:30",severity:3,victim:"Female",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-019",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.7843,lng:78.7067,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-02-14",time:"22:00",severity:3,victim:"Female",accused:"Husband",status:"Arrested"},
+  {id:"FIR-2024-020",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.8156,lng:78.6778,area:"Palakarai",ps:"Central PS",date:"2024-04-28",time:"21:15",severity:3,victim:"Female",accused:"In-laws",status:"Under Investigation"},
+  {id:"FIR-2024-021",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.7923,lng:78.7234,area:"Srirangam",ps:"Srirangam PS",date:"2024-06-18",time:"20:45",severity:3,victim:"Female",accused:"Husband",status:"Arrested"},
+  {id:"FIR-2024-022",ipc:"20",act:"NDPS",crimeType:"Drug Trafficking",lat:10.8178,lng:78.7089,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-01-20",time:"11:00",severity:4,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-023",ipc:"21",act:"NDPS",crimeType:"Drug Possession",lat:10.7956,lng:78.6923,area:"Thillai Nagar",ps:"Central PS",date:"2024-03-15",time:"16:30",severity:3,victim:"",accused:"Individual",status:"Chargesheeted"},
+  {id:"FIR-2024-024",ipc:"20",act:"NDPS",crimeType:"Drug Trafficking",lat:10.7678,lng:78.7312,area:"Woraiyur",ps:"Woraiyur PS",date:"2024-05-08",time:"23:30",severity:4,victim:"",accused:"Network",status:"Under Investigation"},
+  {id:"FIR-2024-025",ipc:"22",act:"NDPS",crimeType:"Drug Trafficking",lat:10.8245,lng:78.6901,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-07-30",time:"14:00",severity:5,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-026",ipc:"25",act:"Arms",crimeType:"Illegal Arms",lat:10.7889,lng:78.7145,area:"Chinthamani",ps:"Srirangam PS",date:"2024-02-27",time:"10:00",severity:4,victim:"",accused:"Individual",status:"Arrested"},
+  {id:"FIR-2024-027",ipc:"25",act:"Arms",crimeType:"Illegal Arms",lat:10.8112,lng:78.6798,area:"Palakarai",ps:"Central PS",date:"2024-06-12",time:"08:30",severity:4,victim:"",accused:"Gang",status:"Chargesheeted"},
+  {id:"FIR-2024-028",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.8034,lng:78.6945,area:"Thillai Nagar",ps:"Central PS",date:"2024-01-31",time:"12:00",severity:3,victim:"Male",accused:"Known",status:"Under Investigation"},
+  {id:"FIR-2024-029",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.7901,lng:78.7034,area:"Srirangam",ps:"Srirangam PS",date:"2024-04-17",time:"14:30",severity:3,victim:"Female",accused:"Online",status:"Chargesheeted"},
+  {id:"FIR-2024-030",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.8189,lng:78.7023,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-08-05",time:"11:15",severity:3,victim:"Elderly",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-031",ipc:"363",act:"IPC",crimeType:"Kidnapping",lat:10.7745,lng:78.7256,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-03-04",time:"17:00",severity:5,victim:"Minor",accused:"Unknown",status:"Arrested"},
+  {id:"FIR-2024-032",ipc:"365",act:"IPC",crimeType:"Kidnapping",lat:10.8067,lng:78.6867,area:"Thillai Nagar",ps:"Central PS",date:"2024-07-19",time:"16:45",severity:5,victim:"Female",accused:"Known",status:"Under Investigation"},
+  {id:"FIR-2024-033",ipc:"3",act:"SC/ST",crimeType:"Atrocity (SC/ST)",lat:10.7823,lng:78.7178,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-04-23",time:"13:00",severity:4,victim:"SC Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-034",ipc:"3",act:"SC/ST",crimeType:"Atrocity (SC/ST)",lat:10.8145,lng:78.6812,area:"Palakarai",ps:"Central PS",date:"2024-06-29",time:"18:00",severity:4,victim:"SC Family",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-035",ipc:"60",act:"Excise",crimeType:"Illicit Liquor",lat:10.7967,lng:78.7089,area:"Chinthamani",ps:"Srirangam PS",date:"2024-02-08",time:"09:00",severity:2,victim:"",accused:"Individual",status:"Arrested"},
+  {id:"FIR-2024-036",ipc:"60",act:"Excise",crimeType:"Illicit Liquor",lat:10.8234,lng:78.7134,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-05-14",time:"07:30",severity:2,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-037",ipc:"304B",act:"IPC",crimeType:"Dowry Death",lat:10.7856,lng:78.7023,area:"Srirangam",ps:"Srirangam PS",date:"2024-03-29",time:"06:00",severity:5,victim:"Female",accused:"In-laws",status:"Arrested"},
+  {id:"FIR-2024-038",ipc:"307",act:"IPC",crimeType:"Attempt to Murder",lat:10.8089,lng:78.6956,area:"Thillai Nagar",ps:"Central PS",date:"2024-05-05",time:"21:00",severity:5,victim:"Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-039",ipc:"324",act:"IPC",crimeType:"Grievous Hurt",lat:10.7912,lng:78.7212,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-07-25",time:"20:30",severity:3,victim:"Male",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-040",ipc:"307",act:"IPC",crimeType:"Attempt to Murder",lat:10.8167,lng:78.7045,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-09-12",time:"22:15",severity:5,victim:"Male",accused:"Gang",status:"Under Investigation"},
+  {id:"FIR-2024-041",ipc:"13",act:"Gambling",crimeType:"Gambling",lat:10.7934,lng:78.6978,area:"Palakarai",ps:"Central PS",date:"2024-06-03",time:"22:00",severity:1,victim:"",accused:"Group",status:"Arrested"},
+  {id:"FIR-2024-042",ipc:"13",act:"Gambling",crimeType:"Gambling",lat:10.8023,lng:78.7167,area:"Chinthamani",ps:"Srirangam PS",date:"2024-08-17",time:"21:30",severity:1,victim:"",accused:"Group",status:"Arrested"},
+  {id:"ACC-2024-001",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8134,lng:78.7089,area:"NH-67 Junction",ps:"Traffic PS",date:"2024-01-12",time:"07:30",severity:4,victim:"Multiple",accused:"Driver",status:"Under Investigation"},
+  {id:"ACC-2024-002",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8145,lng:78.7101,area:"NH-67 Junction",ps:"Traffic PS",date:"2024-03-18",time:"08:15",severity:3,victim:"2 Persons",accused:"Driver",status:"Chargesheeted"},
+  {id:"ACC-2024-003",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8156,lng:78.7078,area:"NH-67 Junction",ps:"Traffic PS",date:"2024-05-24",time:"06:45",severity:5,victim:"Fatal",accused:"Driver",status:"Arrested"},
+  {id:"ACC-2024-004",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.7823,lng:78.7234,area:"Woraiyur Highway",ps:"Traffic PS",date:"2024-07-11",time:"23:00",severity:4,victim:"2 Persons",accused:"Truck Driver",status:"Chargesheeted"},
+  {id:"FIR-2023-101",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.8012,lng:78.7034,area:"Kattur",ps:"Ariyamangalam PS",date:"2023-11-14",time:"23:10",severity:5,victim:"Male",accused:"Unknown",status:"Chargesheeted"},
+  {id:"FIR-2023-102",ipc:"376",act:"IPC",crimeType:"Rape",lat:10.7934,lng:78.7145,area:"Chinthamani",ps:"Srirangam PS",date:"2023-09-21",time:"21:30",severity:5,victim:"Female",accused:"Known",status:"Arrested"},
+  {id:"FIR-2023-103",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8078,lng:78.6934,area:"Thillai Nagar",ps:"Central PS",date:"2023-08-05",time:"14:20",severity:2,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2023-104",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.7956,lng:78.7089,area:"Srirangam",ps:"Srirangam PS",date:"2023-07-18",time:"16:45",severity:2,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2023-105",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.7867,lng:78.7234,area:"Woraiyur",ps:"Woraiyur PS",date:"2023-06-12",time:"20:00",severity:4,victim:"Male",accused:"Unknown",status:"Arrested"},
+  {id:"FIR-2023-106",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.8134,lng:78.6867,area:"Palakarai",ps:"Central PS",date:"2023-05-28",time:"22:30",severity:3,victim:"Female",accused:"Husband",status:"Arrested"},
+  {id:"FIR-2023-107",ipc:"20",act:"NDPS",crimeType:"Drug Trafficking",lat:10.8212,lng:78.7123,area:"Kattur",ps:"Ariyamangalam PS",date:"2023-04-09",time:"01:15",severity:4,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2023-108",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.8034,lng:78.6956,area:"Thillai Nagar",ps:"Central PS",date:"2023-03-17",time:"11:00",severity:3,victim:"Elderly",accused:"Online",status:"Chargesheeted"},
+  {id:"FIR-2023-109",ipc:"307",act:"IPC",crimeType:"Attempt to Murder",lat:10.7889,lng:78.7167,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2023-02-22",time:"21:45",severity:5,victim:"Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2023-110",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8123,lng:78.7056,area:"NH-67 Junction",ps:"Traffic PS",date:"2023-01-14",time:"06:30",severity:4,victim:"Multiple",accused:"Driver",status:"Chargesheeted"},
+  {id:"FIR-2023-111",ipc:"354",act:"IPC",crimeType:"Harassment (Women)",lat:10.8056,lng:78.6923,area:"Thillai Nagar",ps:"Central PS",date:"2023-07-04",time:"19:30",severity:3,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2023-112",ipc:"363",act:"IPC",crimeType:"Kidnapping",lat:10.7923,lng:78.7056,area:"Srirangam",ps:"Srirangam PS",date:"2023-08-19",time:"15:00",severity:5,victim:"Minor",accused:"Unknown",status:"Arrested"},
+  {id:"FIR-2023-113",ipc:"380",act:"IPC",crimeType:"House Breaking",lat:10.7734,lng:78.7267,area:"Woraiyur",ps:"Woraiyur PS",date:"2023-09-03",time:"02:30",severity:3,victim:"Family",accused:"Unknown",status:"Arrested"},
+  {id:"FIR-2023-114",ipc:"3",act:"SC/ST",crimeType:"Atrocity (SC/ST)",lat:10.7867,lng:78.7134,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2023-10-11",time:"12:00",severity:4,victim:"SC Family",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2023-115",ipc:"25",act:"Arms",crimeType:"Illegal Arms",lat:10.8167,lng:78.6934,area:"Palakarai",ps:"Central PS",date:"2023-11-25",time:"09:30",severity:4,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2023-116",ipc:"21",act:"NDPS",crimeType:"Drug Possession",lat:10.7978,lng:78.6978,area:"Srirangam",ps:"Srirangam PS",date:"2023-12-07",time:"17:00",severity:3,victim:"",accused:"Individual",status:"Arrested"},
+  {id:"FIR-2023-117",ipc:"60",act:"Excise",crimeType:"Illicit Liquor",lat:10.8189,lng:78.7012,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2023-06-30",time:"08:00",severity:2,victim:"",accused:"Group",status:"Arrested"},
+  {id:"FIR-2023-118",ipc:"304B",act:"IPC",crimeType:"Dowry Death",lat:10.8078,lng:78.6845,area:"Palakarai",ps:"Central PS",date:"2023-05-15",time:"07:00",severity:5,victim:"Female",accused:"In-laws",status:"Arrested"},
+  {id:"FIR-2023-119",ipc:"13",act:"Gambling",crimeType:"Gambling",lat:10.7912,lng:78.7056,area:"Chinthamani",ps:"Srirangam PS",date:"2023-04-22",time:"21:00",severity:1,victim:"",accused:"Group",status:"Arrested"},
+  {id:"FIR-2023-120",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8156,lng:78.7089,area:"Kattur",ps:"Ariyamangalam PS",date:"2023-03-08",time:"13:30",severity:2,victim:"Male",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-201",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.7945,lng:78.6978,area:"Srirangam",ps:"Srirangam PS",date:"2024-10-05",time:"00:30",severity:5,victim:"Male",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-202",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.8023,lng:78.7056,area:"Chinthamani",ps:"Srirangam PS",date:"2024-10-18",time:"21:00",severity:4,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-203",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8112,lng:78.6912,area:"Thillai Nagar",ps:"Central PS",date:"2024-10-25",time:"10:30",severity:2,victim:"Male",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-204",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.7834,lng:78.7112,area:"Woraiyur",ps:"Woraiyur PS",date:"2024-11-02",time:"23:00",severity:3,victim:"Female",accused:"Husband",status:"Arrested"},
+  {id:"FIR-2024-205",ipc:"20",act:"NDPS",crimeType:"Drug Trafficking",lat:10.8234,lng:78.7056,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-11-09",time:"02:00",severity:4,victim:"",accused:"Network",status:"Under Investigation"},
+  {id:"FIR-2024-206",ipc:"354",act:"IPC",crimeType:"Harassment (Women)",lat:10.7967,lng:78.7034,area:"Srirangam",ps:"Srirangam PS",date:"2024-11-15",time:"18:45",severity:3,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-207",ipc:"307",act:"IPC",crimeType:"Attempt to Murder",lat:10.8145,lng:78.7012,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-11-22",time:"22:00",severity:5,victim:"Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-208",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8167,lng:78.7067,area:"NH-67 Junction",ps:"Traffic PS",date:"2024-11-28",time:"05:45",severity:5,victim:"Fatal",accused:"Truck Driver",status:"Arrested"},
+  {id:"FIR-2024-209",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.7956,lng:78.6967,area:"Thillai Nagar",ps:"Central PS",date:"2024-12-03",time:"14:00",severity:3,victim:"Multiple",accused:"Gang",status:"Under Investigation"},
+  {id:"FIR-2024-210",ipc:"380",act:"IPC",crimeType:"House Breaking",lat:10.8067,lng:78.7089,area:"Chinthamani",ps:"Srirangam PS",date:"2024-12-10",time:"03:15",severity:3,victim:"Family",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-211",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8023,lng:78.6912,area:"Thillai Nagar",ps:"Central PS",date:"2024-09-14",time:"12:00",severity:2,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-212",ipc:"509",act:"IPC",crimeType:"Harassment (Women)",lat:10.7845,lng:78.7156,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-09-27",time:"20:15",severity:3,victim:"Female",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-213",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.8178,lng:78.7023,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-10-08",time:"20:00",severity:5,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-214",ipc:"3",act:"SC/ST",crimeType:"Atrocity (SC/ST)",lat:10.8056,lng:78.6878,area:"Palakarai",ps:"Central PS",date:"2024-09-19",time:"11:30",severity:4,victim:"SC Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-215",ipc:"25",act:"Arms",crimeType:"Illegal Arms",lat:10.7934,lng:78.7089,area:"Srirangam",ps:"Srirangam PS",date:"2024-08-30",time:"10:00",severity:4,victim:"",accused:"Individual",status:"Chargesheeted"},
+  {id:"FIR-2024-216",ipc:"363",act:"IPC",crimeType:"Kidnapping",lat:10.8089,lng:78.7145,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-08-14",time:"17:30",severity:5,victim:"Minor",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-217",ipc:"22",act:"NDPS",crimeType:"Drug Trafficking",lat:10.7712,lng:78.7289,area:"Woraiyur",ps:"Woraiyur PS",date:"2024-07-29",time:"23:45",severity:5,victim:"",accused:"Gang",status:"Under Investigation"},
+  {id:"FIR-2024-218",ipc:"304B",act:"IPC",crimeType:"Dowry Death",lat:10.8145,lng:78.7056,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-07-12",time:"06:30",severity:5,victim:"Female",accused:"Husband",status:"Arrested"},
+  {id:"FIR-2024-219",ipc:"60",act:"Excise",crimeType:"Illicit Liquor",lat:10.7923,lng:78.7156,area:"Chinthamani",ps:"Srirangam PS",date:"2024-06-28",time:"07:00",severity:2,victim:"",accused:"Individual",status:"Arrested"},
+  {id:"FIR-2024-220",ipc:"324",act:"IPC",crimeType:"Grievous Hurt",lat:10.8034,lng:78.6978,area:"Thillai Nagar",ps:"Central PS",date:"2024-06-15",time:"22:30",severity:3,victim:"Male",accused:"Known",status:"Chargesheeted"},
+  {id:"FIR-2024-221",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.7878,lng:78.7023,area:"Srirangam",ps:"Srirangam PS",date:"2024-05-25",time:"15:45",severity:2,victim:"Elderly",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2024-222",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.7845,lng:78.7245,area:"Woraiyur Highway",ps:"Traffic PS",date:"2024-05-11",time:"22:15",severity:3,victim:"2 Persons",accused:"Driver",status:"Chargesheeted"},
+  {id:"FIR-2024-223",ipc:"13",act:"Gambling",crimeType:"Gambling",lat:10.8112,lng:78.6956,area:"Palakarai",ps:"Central PS",date:"2024-04-26",time:"20:30",severity:1,victim:"",accused:"Group",status:"Arrested"},
+  {id:"FIR-2024-224",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.8167,lng:78.7089,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-04-13",time:"21:00",severity:3,victim:"Female",accused:"Husband",status:"Under Investigation"},
+  {id:"FIR-2024-225",ipc:"395",act:"IPC",crimeType:"Dacoity",lat:10.7956,lng:78.7012,area:"Srirangam",ps:"Srirangam PS",date:"2024-03-30",time:"01:30",severity:5,victim:"Shop Owner",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2024-226",ipc:"420",act:"IPC",crimeType:"Fraud/Cheating",lat:10.7823,lng:78.7189,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-03-16",time:"13:00",severity:3,victim:"Male",accused:"Online",status:"Under Investigation"},
+  {id:"FIR-2024-227",ipc:"354",act:"IPC",crimeType:"Harassment (Women)",lat:10.8234,lng:78.6923,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2024-03-01",time:"19:00",severity:3,victim:"Female",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-228",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.8089,lng:78.7178,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2024-02-14",time:"23:30",severity:5,victim:"Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2024-229",ipc:"392",act:"IPC",crimeType:"Robbery",lat:10.8023,lng:78.6956,area:"Thillai Nagar",ps:"Central PS",date:"2024-02-01",time:"20:45",severity:4,victim:"Female",accused:"Unknown",status:"Chargesheeted"},
+  {id:"FIR-2024-230",ipc:"376",act:"IPC",crimeType:"Rape",lat:10.8145,lng:78.7123,area:"Kattur",ps:"Ariyamangalam PS",date:"2024-01-20",time:"22:00",severity:5,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2025-001",ipc:"302",act:"IPC",crimeType:"Murder",lat:10.7967,lng:78.7023,area:"Srirangam",ps:"Srirangam PS",date:"2025-01-08",time:"21:45",severity:5,victim:"Male",accused:"Known",status:"Arrested"},
+  {id:"FIR-2025-002",ipc:"379",act:"IPC",crimeType:"Theft",lat:10.8056,lng:78.6934,area:"Thillai Nagar",ps:"Central PS",date:"2025-01-15",time:"11:30",severity:2,victim:"Female",accused:"Unknown",status:"Under Investigation"},
+  {id:"FIR-2025-003",ipc:"20",act:"NDPS",crimeType:"Drug Trafficking",lat:10.8189,lng:78.7078,area:"Ariyamangalam",ps:"Ariyamangalam PS",date:"2025-01-22",time:"02:15",severity:4,victim:"",accused:"Gang",status:"Arrested"},
+  {id:"FIR-2025-004",ipc:"498A",act:"IPC",crimeType:"Domestic Violence",lat:10.7845,lng:78.7189,area:"K.K. Nagar",ps:"Woraiyur PS",date:"2025-02-03",time:"22:00",severity:3,victim:"Female",accused:"Husband",status:"Under Investigation"},
+  {id:"FIR-2025-005",ipc:"279",act:"IPC",crimeType:"Road Accident",lat:10.8134,lng:78.7067,area:"NH-67 Junction",ps:"Traffic PS",date:"2025-02-10",time:"07:00",severity:4,victim:"2 Persons",accused:"Driver",status:"Chargesheeted"},
+];
+
+
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const CCFG = {
+  "Murder":{c:"#FF0000",i:"💀"},"Rape":{c:"#8B0000",i:"🚨"},
+  "Attempt to Murder":{c:"#FF4500",i:"⚔️"},"Dowry Death":{c:"#DC143C",i:"☠️"},
+  "Kidnapping":{c:"#FF6347",i:"🔗"},"Dacoity":{c:"#FF8C00",i:"🔫"},
+  "Robbery":{c:"#FFA500",i:"👊"},"Drug Trafficking":{c:"#9400D3",i:"💊"},
+  "Illegal Arms":{c:"#4B0082",i:"🔫"},"Atrocity (SC/ST)":{c:"#B8860B",i:"⚖️"},
+  "Grievous Hurt":{c:"#FF6600",i:"🤕"},"Domestic Violence":{c:"#FF69B4",i:"🏠"},
+  "Harassment (Women)":{c:"#FF1493",i:"👩"},"Drug Possession":{c:"#BA55D3",i:"💉"},
+  "Fraud/Cheating":{c:"#20B2AA",i:"💰"},"House Breaking":{c:"#CD853F",i:"🏚️"},
+  "Theft":{c:"#DAA520",i:"🛍️"},"Illicit Liquor":{c:"#8FBC8F",i:"🍶"},
+  "Gambling":{c:"#708090",i:"🎲"},"Road Accident":{c:"#00CED1",i:"🚗"},
+};
+const AREA_COORDS = {
+  'Srirangam':{lat:10.7934,lng:78.7023},'Chinthamani':{lat:10.7891,lng:78.7089},
+  'Thillai Nagar':{lat:10.8067,lng:78.6921},'Palakarai':{lat:10.8045,lng:78.6889},
+  'Ariyamangalam':{lat:10.8189,lng:78.7056},'Kattur':{lat:10.8198,lng:78.7089},
+  'Woraiyur':{lat:10.7756,lng:78.7223},'K.K. Nagar':{lat:10.7812,lng:78.7198},
+  'NH-67 Junction':{lat:10.8145,lng:78.7089},
+};
+const PS_LIST = [
+  {name:"Central PS",lat:10.8045,lng:78.6889},{name:"Srirangam PS",lat:10.7934,lng:78.7023},
+  {name:"Ariyamangalam PS",lat:10.8189,lng:78.7056},{name:"Woraiyur PS",lat:10.7756,lng:78.7223},
+  {name:"Traffic PS",lat:10.8012,lng:78.6978},
+];
+const PATROL_ROUTES = {
+  night:[{lat:10.8045,lng:78.6889},{lat:10.8067,lng:78.6921},{lat:10.7989,lng:78.7045},{lat:10.7934,lng:78.7023},{lat:10.7823,lng:78.7198},{lat:10.8045,lng:78.6889}],
+  day:  [{lat:10.8189,lng:78.7056},{lat:10.8145,lng:78.7089},{lat:10.8067,lng:78.6921},{lat:10.8045,lng:78.6889},{lat:10.7934,lng:78.7023},{lat:10.8189,lng:78.7056}],
+  women:[{lat:10.8067,lng:78.6921},{lat:10.7967,lng:78.6989},{lat:10.7812,lng:78.7198},{lat:10.7756,lng:78.7223},{lat:10.7934,lng:78.7023},{lat:10.8067,lng:78.6921}],
+};
+const ALERTS = ['🔴 HIGH ALERT: Robbery near Chinthamani — PCR-02 deployed  ','🟡 Patrol PCR-01 active in Srirangam zone  ','🔴 NDPS case at Ariyamangalam PS  ','🟢 3 arrests — Central PS Theft solved  ','⚠️ NH-67 accident zone — heightened surveillance  ','🔴 Women safety alert — Woraiyur evening patrol  ','🟡 Drug trafficking monitoring — Kattur corridor  ','🟢 Monthly stats updated in CCTNS  ','🤖 AI: Theft risk elevated tonight — deploy extra units  '];
+const IPC_REF = [
+  {s:'121',d:'Waging war against Govt'},{s:'141',d:'Unlawful Assembly'},{s:'144',d:'Unlawful Assembly (Armed)'},{s:'146',d:'Rioting'},{s:'147',d:'Rioting'},{s:'148',d:'Rioting — deadly weapon'},{s:'151',d:'Assembling to disturb peace'},{s:'153A',d:'Promoting enmity'},{s:'268',d:'Public nuisance'},{s:'295A',d:'Insulting religion'},{s:'302',d:'Murder'},{s:'304B',d:'Dowry Death'},{s:'307',d:'Attempt to Murder'},{s:'322',d:'Grievous hurt'},{s:'324',d:'Hurt by weapon'},{s:'351',d:'Assault'},{s:'354',d:'Assault on woman'},{s:'363',d:'Kidnapping'},{s:'364',d:'Kidnapping for murder'},{s:'365',d:'Wrongful confinement'},{s:'366',d:'Kidnapping for marriage'},{s:'376',d:'Rape'},{s:'379',d:'Theft'},{s:'380',d:'Theft in dwelling'},{s:'383',d:'Extortion'},{s:'390',d:'Robbery'},{s:'391',d:'Dacoity'},{s:'392',d:'Punishment for robbery'},{s:'395',d:'Punishment for dacoity'},{s:'396',d:'Dacoity with murder'},{s:'397',d:'Robbery with deadly weapon'},{s:'411',d:'Receiving stolen property'},{s:'420',d:'Cheating and fraud'},{s:'441',d:'Criminal trespass'},{s:'442',d:'House-trespass'},{s:'447',d:'Criminal trespass punishment'},{s:'448',d:'House-trespass punishment'},{s:'454',d:'Lurking house-trespass for theft'},{s:'457',d:'Lurking house-trespass by night'},{s:'465',d:'Forgery'},{s:'467',d:'Forgery of documents'},{s:'468',d:'Forgery for cheating'},{s:'470',d:'Forged document'},{s:'471',d:'Using forged document'},{s:'489A',d:'Counterfeiting currency'},{s:'498A',d:'Cruelty by husband'},{s:'504',d:'Intentional insult'},{s:'506',d:'Criminal intimidation'},{s:'509',d:'Outraging modesty'},
+];
+
+// ═══════════════════════════════════════
+// LOGIN PAGE COMPONENT
+// ═══════════════════════════════════════
+function LoginPage({ onLogin }) {
+  const [tab, setTab] = useState('login');
+  const [badgeId, setBadgeId] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  // Signup
+  const [sName, setSName] = useState('');
+  const [sBadge, setSBadge] = useState('');
+  const [sRank, setSRank] = useState('SI');
+  const [sStation, setSStation] = useState('Central PS');
+  const [sPass, setSPass] = useState('');
+  const [sPass2, setSPass2] = useState('');
+  const [signupMsg, setSignupMsg] = useState('');
+
+  const handleLogin = () => {
+    setError('');
+    if (!badgeId || !password) { setError('Enter Badge ID and Password'); return; }
+    setLoading(true);
+    setTimeout(() => {
+      const acc = POLICE_ACCOUNTS.find(a => a.id === badgeId.toUpperCase() && a.password === password);
+      if (acc) { onLogin(acc); }
+      else { setError('Invalid Badge ID or Password. Try demo accounts below.'); setLoading(false); }
+    }, 800);
+  };
+
+  const handleSignup = () => {
+    setSignupMsg('');
+    if (!sName || !sBadge || !sPass) { setSignupMsg('error:Fill all required fields'); return; }
+    if (sPass !== sPass2) { setSignupMsg('error:Passwords do not match'); return; }
+    if (sPass.length < 4) { setSignupMsg('error:Password must be at least 4 characters'); return; }
+    setLoading(true);
+    setTimeout(() => {
+      const newAcc = { id: sBadge.toUpperCase(), name: sName, role: sRank + ' — ' + sStation, badge: sRank, rank: sRank, password: sPass, station: sStation, access: 'station' };
+      POLICE_ACCOUNTS.push(newAcc);
+      setSignupMsg('ok:Account created! You can now log in with Badge ID: ' + sBadge.toUpperCase());
+      setLoading(false);
+      setTimeout(() => { setTab('login'); setBadgeId(sBadge.toUpperCase()); setPassword(sPass); }, 1500);
+    }, 1000);
+  };
+
+  const fillDemo = (acc) => { setBadgeId(acc.id); setPassword(acc.password); setTab('login'); };
+
+  return (
+    <div className="login-page">
+      <div className="login-bg-grid"/>
+      <div className="login-card">
+        <div className="login-logo">
+          <div className="login-hex">🛡️</div>
+          <div>
+            <div className="login-brand">REDSHIELD</div>
+            <div className="login-tagline">CRIME PREDICTIVE INTELLIGENCE SYSTEM v3.0</div>
+          </div>
+        </div>
+
+        <div className="login-tabs">
+          <button className={`ltab ${tab==='login'?'active':''}`} onClick={()=>setTab('login')}>LOGIN</button>
+          <button className={`ltab ${tab==='signup'?'active':''}`} onClick={()=>setTab('signup')}>REGISTER</button>
+        </div>
+
+        {tab === 'login' && (
+          <>
+            {error && <div className="login-error">⚠️ {error}</div>}
+            <div className="login-field">
+              <label>Badge ID / Officer ID</label>
+              <input value={badgeId} onChange={e=>setBadgeId(e.target.value)} placeholder="e.g. SP001, SI001" onKeyDown={e=>e.key==='Enter'&&handleLogin()}/>
+            </div>
+            <div className="login-field">
+              <label>Password</label>
+              <input type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter password" onKeyDown={e=>e.key==='Enter'&&handleLogin()}/>
+            </div>
+            <button className="login-btn" onClick={handleLogin} disabled={loading}>
+              {loading ? '⏳ AUTHENTICATING...' : '🔐 LOGIN TO REDSHIELD'}
+            </button>
+
+            <div className="login-divider">DEMO ACCOUNTS</div>
+            <div className="demo-accounts">
+              <div className="demo-title">CLICK ANY ACCOUNT TO AUTO-FILL</div>
+              {POLICE_ACCOUNTS.slice(0,5).map(a => (
+                <div className="demo-row" key={a.id} onClick={()=>fillDemo(a)}>
+                  <span className={`demo-badge ${a.rank==='SP'?'badge-sp':a.rank==='CI'?'badge-co':'badge-si'}`}>{a.rank}</span>
+                  <span className="demo-cred">{a.id} / {a.password}</span>
+                  <span style={{fontSize:'10px',color:'#475569'}}>{a.station}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'signup' && (
+          <>
+            {signupMsg && <div className={signupMsg.startsWith('ok:') ? 'login-success' : 'login-error'}>{signupMsg.startsWith('ok:')?'✅ ':' ⚠️ '}{signupMsg.replace(/^(ok|error):/,'')}</div>}
+            <div className="login-field"><label>Full Name *</label><input value={sName} onChange={e=>setSName(e.target.value)} placeholder="Officer full name"/></div>
+            <div className="login-field"><label>Badge ID *</label><input value={sBadge} onChange={e=>setSBadge(e.target.value)} placeholder="e.g. SI003, HC004"/></div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px'}}>
+              <div className="login-field"><label>Rank</label>
+                <select value={sRank} onChange={e=>setSRank(e.target.value)}>
+                  <option>HC</option><option>SI</option><option>CI</option><option>DSP</option><option>SP</option>
+                </select>
+              </div>
+              <div className="login-field"><label>Station</label>
+                <select value={sStation} onChange={e=>setSStation(e.target.value)}>
+                  <option>Central PS</option><option>Srirangam PS</option><option>Ariyamangalam PS</option><option>Woraiyur PS</option><option>Traffic PS</option>
+                </select>
+              </div>
+            </div>
+            <div className="login-field"><label>Password *</label><input type="password" value={sPass} onChange={e=>setSPass(e.target.value)} placeholder="Min 4 characters"/></div>
+            <div className="login-field"><label>Confirm Password *</label><input type="password" value={sPass2} onChange={e=>setSPass2(e.target.value)} placeholder="Repeat password"/></div>
+            <button className="login-btn" onClick={handleSignup} disabled={loading}>
+              {loading ? '⏳ CREATING ACCOUNT...' : '✅ CREATE OFFICER ACCOUNT'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════
+// NOTIFICATION SYSTEM
+// ═══════════════════════════════════════
+function Notifications({ notifs }) {
+  return (
+    <div className="notif-wrap">
+      {notifs.map(n => (
+        <div key={n.id} className={`notif ${n.type}`}>
+          <div className="ntitle" style={{color:n.type==='err'?'#ff2244':n.type==='info'?'#00c8ff':'#00ff88'}}>{n.title}</div>
+          <div className="nmsg">{n.msg}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════
+// HEADER COMPONENT
+// ═══════════════════════════════════════
+function Header({ user, firCount, zoneCount, alertCount, onLogout }) {
+  const [time, setTime] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => setTime(new Date().toLocaleTimeString('en-IN',{hour12:false})), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const tickText = ALERTS.join('  |  ') + '  |  ' + ALERTS.join('  |  ');
+  return (
+    <header className="hdr">
+      <div className="logo-hex">🛡️</div>
+      <div style={{flexShrink:0}}>
+        <div className="logo-name">REDSHIELD</div>
+        <div className="logo-sub">CRIME PREDICTIVE INTELLIGENCE | CCTNS v3.0</div>
+      </div>
+      <div className="ticker-wrap"><span className="ticker-inner">{tickText}</span></div>
+      <div className="hpill"><div className="dot"/>FIRs: <strong>{firCount}</strong></div>
+      <div className="hpill"><div className="dot o"/>Zones: <strong>{zoneCount}</strong></div>
+      <div className="hpill"><div className="dot r"/>Alerts: <strong>{alertCount}</strong></div>
+      <div className="live-pill">● LIVE</div>
+      <div className="hdr-time">{time}</div>
+      <div className="user-pill">
+        <div className="user-avatar">{user.badge}</div>
+        <span style={{fontSize:'11px'}}>{user.name.split(' ')[0]}</span>
+        <span style={{fontSize:'9px',color:'#475569'}}>{user.rank}</span>
+      </div>
+      <button className="logout-btn" onClick={onLogout}>LOGOUT</button>
+    </header>
+  );
+}
+
+// ═══════════════════════════════════════
+// LEFT SIDEBAR
+// ═══════════════════════════════════════
+function LeftSidebar({ firs, filters, setFilters, onApply, onClear }) {
+  const total = firs.length;
+  const crit  = firs.filter(f=>f.severity>=4).length;
+  const arr   = firs.filter(f=>f.status==='Arrested').length;
+  const women = firs.filter(f=>f.victim==='Female'||f.victim==='Minor').length;
+
+  // Chart data
+  const counts = {};
+  firs.forEach(f=>{counts[f.crimeType]=(counts[f.crimeType]||0)+1;});
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxC = sorted[0]?.[1]||1;
+
+  // Rank data
+  const areas = {};
+  firs.forEach(f=>{if(!areas[f.area])areas[f.area]={c:0,s:0};areas[f.area].c++;areas[f.area].s+=f.severity;});
+  const ranked = Object.entries(areas).sort((a,b)=>b[1].s-a[1].s).slice(0,6);
+  const maxS = ranked[0]?.[1].s||1;
+  const medals=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'];
+  const cols=['#ff2244','#ff7c1f','#fbbf24','#94a3b8','#94a3b8','#94a3b8'];
+
+  return (
+    <aside className="sl">
+      {/* FILTERS */}
+      <div className="card">
+        <div className="ct"><span>🔍</span> Filters</div>
+        <div className="fg" style={{marginBottom:7}}><div className="fl">Crime Type</div>
+          <select value={filters.crime} onChange={e=>setFilters(f=>({...f,crime:e.target.value}))}>
+            <option value="all">All Crime Types</option>
+            {[...new Set(DB.map(x=>x.crimeType))].sort().map(t=><option key={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="fg" style={{marginBottom:7}}><div className="fl">Act / Law</div>
+          <select value={filters.act} onChange={e=>setFilters(f=>({...f,act:e.target.value}))}>
+            <option value="all">All Acts</option>
+            {['IPC','NDPS','Arms','Excise','SC/ST','Gambling'].map(a=><option key={a} value={a}>{a}</option>)}
+          </select>
+        </div>
+        <div className="fg" style={{marginBottom:7}}><div className="fl">Min. Severity</div>
+          <select value={filters.sev} onChange={e=>setFilters(f=>({...f,sev:e.target.value}))}>
+            <option value="0">All Levels</option>
+            <option value="2">Medium (2+)</option>
+            <option value="3">High (3+)</option>
+            <option value="4">Critical (4+)</option>
+            <option value="5">Extreme (5)</option>
+          </select>
+        </div>
+        <div className="fg2" style={{marginBottom:9}}>
+          <div className="fg"><div className="fl">From</div><input type="date" value={filters.from} onChange={e=>setFilters(f=>({...f,from:e.target.value}))}/></div>
+          <div className="fg"><div className="fl">To</div><input type="date" value={filters.to} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></div>
+        </div>
+        <div className="fg2">
+          <button className="btn-red" style={{fontSize:'9px',padding:'8px'}} onClick={onApply}>✔ APPLY</button>
+          <button className="btn-blue" style={{fontSize:'9px',padding:'8px'}} onClick={onClear}>✖ CLEAR</button>
+        </div>
+      </div>
+
+      {/* STATS */}
+      <div className="card g">
+        <div className="ct"><span>📊</span> Live Statistics</div>
+        <div className="stats-g">
+          <div className="stat b"><div className="sv b">{total}</div><div className="sl2">TOTAL FIRS</div></div>
+          <div className="stat r"><div className="sv r">{crit}</div><div className="sl2">CRITICAL</div></div>
+          <div className="stat g"><div className="sv g">{arr}</div><div className="sl2">ARRESTED</div></div>
+          <div className="stat o"><div className="sv o">{women}</div><div className="sl2">WOMEN/CHILD</div></div>
+        </div>
+      </div>
+
+      {/* RANK */}
+      <div className="card o">
+        <div className="ct"><span>🏆</span> Hotspot Rank</div>
+        {ranked.map(([area,d],i)=>(
+          <div className="rank-row" key={area}>
+            <div className="rank-num" style={{color:cols[i]}}>{medals[i]}</div>
+            <div className="rank-area">
+              <div className="rank-name">{area}</div>
+              <div className="rank-count">{d.c} FIRs · Score {d.s}</div>
+            </div>
+            <div className="rank-bar-w"><div className="rank-bar-f" style={{width:Math.round(d.s/maxS*100)+'%',background:cols[i]}}/></div>
+            <span style={{fontSize:'11px',color:i<2?'#ff2244':i<4?'#fbbf24':'#00ff88',marginLeft:4}}>{i<2?'↑↑':i<4?'↑':'↓'}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* CHART */}
+      <div className="card">
+        <div className="ct"><span>📈</span> Crime Trend</div>
+        <div className="bchart">
+          {sorted.map(([t,c])=>{const cfg=CCFG[t]||{c:'#888'};return <div key={t} className="bar" style={{background:cfg.c,height:Math.round(c/maxC*100)+'%',opacity:.85}} title={t+': '+c}/>;  })}
+        </div>
+        <div className="blabels">
+          {sorted.map(([t])=><div key={t} className="blbl">{t.split(' ')[0].substring(0,6)}</div>)}
+        </div>
+      </div>
+
+      {/* LEGEND */}
+      <div className="card">
+        <div className="ct"><span>🗺️</span> Legend</div>
+        <div style={{display:'flex',gap:'6px',flexWrap:'wrap',marginBottom:8}}>
+          {[['#0000ff','Very Low'],['#00cc00','Low'],['#ffff00','Moderate'],['#ff6600','High'],['#ff0000','Critical']].map(([c,l])=>(
+            <span key={l} style={{display:'flex',alignItems:'center',gap:4,fontSize:9,color:'#94a3b8'}}>
+              <span style={{width:8,height:8,borderRadius:'50%',background:c,display:'inline-block'}}/>
+              {l}
+            </span>
+          ))}
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:4}}>
+          {[['#ff0000','Critical Zone'],['#ff6600','High Risk'],['#ffaa00','Moderate'],['#00ff88','Low Risk']].map(([c,l])=>(
+            <span key={l} style={{display:'flex',alignItems:'center',gap:5,fontSize:9,color:'#94a3b8'}}>
+              <span style={{width:12,height:12,borderRadius:3,background:c,opacity:.75,display:'inline-block',flexShrink:0}}/>
+              {l}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="scroll-hint"><span>↓ SCROLL FOR MORE</span></div>
+    </aside>
+  );
+}
+
+// ═══════════════════════════════════════
+// MAP COMPONENT
+// ═══════════════════════════════════════
+function MapPanel({ firs, view, setView, onExport }) {
+  const mapRef = useRef(null);
+  const mapInstance = useRef(null);
+  const layersRef = useRef([]);
+  const heatRef = useRef(null);
+  const previewRef = useRef(null);
+
+  useEffect(() => {
+    if (!mapInstance.current) {
+      mapInstance.current = L.map('leaflet-map', {center:[10.7905,78.7047],zoom:13});
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        {attribution:'⚠️ REDSHIELD v3.0 | Tiruchirapalli | CCTNS',maxZoom:19}).addTo(mapInstance.current);
+      PS_LIST.forEach(ps=>{
+        const ic=L.divIcon({html:`<div style="background:#0a1628;border:1px solid #00c8ff;border-radius:5px;padding:3px 7px;font-size:9px;color:#00c8ff;font-family:Orbitron,sans-serif;font-weight:700;white-space:nowrap">🚔 ${ps.name}</div>`,className:'',iconAnchor:[40,14]});
+        L.marker([ps.lat,ps.lng],{icon:ic}).addTo(mapInstance.current);
+      });
+    }
+    return () => {};
+  }, []);
+
+  // Expose map instance and preview method globally for FIR form
+  useEffect(() => {
+    window._rsMap = mapInstance.current;
+    window._rsPreview = (lat, lng, crimeType, severity, area) => {
+      if (!mapInstance.current) return;
+      if (previewRef.current) { mapInstance.current.removeLayer(previewRef.current); previewRef.current=null; }
+      if (!crimeType) return;
+      const cfg = CCFG[crimeType]||{c:'#888',i:'❓'};
+      const sz = 16 + severity*3;
+      const ic = L.divIcon({html:`<div style="position:relative;width:${sz+20}px;height:${sz+20}px;display:flex;align-items:center;justify-content:center"><div style="position:absolute;width:${sz+16}px;height:${sz+16}px;border-radius:50%;border:2px solid ${cfg.c};animation:pulse-m 1s ease-in-out infinite;opacity:.5"></div><div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${cfg.c};border:3px solid white;display:flex;align-items:center;justify-content:center;font-size:${sz*.55}px;box-shadow:0 0 ${severity*6}px ${cfg.c};z-index:2">${cfg.i}</div></div>`,className:'',iconSize:[sz+20,sz+20],iconAnchor:[(sz+20)/2,(sz+20)/2]});
+      previewRef.current = L.marker([lat,lng],{icon:ic,zIndexOffset:1000})
+        .bindPopup(`<div style="font-family:Inter,sans-serif"><b style="color:${cfg.c}">${cfg.i} ${crimeType}</b><br><small style="color:#fbbf24">⚠️ PREVIEW — Not registered yet</small><br><small>Area: ${area||'—'}</small></div>`)
+        .addTo(mapInstance.current);
+      mapInstance.current.flyTo([lat,lng],15,{duration:.8});
+    };
+    window._rsAddMarker = (fir) => {
+      if (!mapInstance.current) return;
+      if (previewRef.current) { mapInstance.current.removeLayer(previewRef.current); previewRef.current=null; }
+      addDotToMap(fir, mapInstance.current);
+    };
+  });
+
+  useEffect(() => {
+    if (!mapInstance.current) return;
+    clearLayers();
+    if (view==='heatmap') renderHeat();
+    else if (view==='markers') renderMarkers();
+    else if (view==='zones') renderZones();
+    else if (view==='patrol') renderPatrol();
+  }, [firs, view]);
+
+  const clearLayers = () => {
+    if (heatRef.current) { mapInstance.current.removeLayer(heatRef.current); heatRef.current=null; }
+    layersRef.current.forEach(l=>mapInstance.current.removeLayer(l));
+    layersRef.current=[];
+  };
+
+  const mkPopup = (f) => {
+    const cfg=CCFG[f.crimeType]||{c:'#888',i:'⚠️'};
+    const sc=f.status==='Arrested'?'#00ff88':f.status==='Chargesheeted'?'#fbbf24':'#ff7c1f';
+    const sev='★'.repeat(f.severity)+'☆'.repeat(5-f.severity);
+    const badge=f.severity>=5?'🔴 CRITICAL':f.severity>=4?'🟠 HIGH RISK':f.severity>=3?'🟡 MODERATE':'🟢 LOW RISK';
+    const rows=[
+      {l:'FIR No.',  v:'<span style="font-family:monospace;color:#00c8ff">'+f.id+'</span>'},
+      {l:'Section',  v:'<strong style="color:#fff">'+f.act+' '+f.ipc+'</strong>'},
+      {l:'Area',     v:'<strong style="color:#fff">'+f.area+'</strong>'},
+      {l:'PS',       v:'<span style="color:#e2e8f0">'+f.ps+'</span>'},
+      {l:'Date / Time', v:'<span style="color:#e2e8f0">'+f.date+' '+f.time+'</span>'},
+      {l:'Status',   v:'<strong style="color:'+sc+'">'+f.status+'</strong>'},
+      {l:'Severity', v:'<span style="color:'+cfg.c+';font-size:14px">'+sev+'</span>'},
+    ];
+    if(f.victim) rows.push({l:'Victim',v:'<span style="color:#e2e8f0">'+f.victim+'</span>'});
+    if(f.accused) rows.push({l:'Accused',v:'<span style="color:#e2e8f0">'+f.accused+'</span>'});
+    const trs=rows.map(r=>'<tr><td style="font-size:11px;color:#94a3b8;padding:4px 0;width:42%;vertical-align:top">'+r.l+'</td><td style="font-size:11px;text-align:right;padding:4px 0">'+r.v+'</td></tr>').join('');
+    return '<div style="font-family:Inter,sans-serif;min-width:230px;background:#0a1628;border-radius:6px;color:#e8f4ff">'
+      +'<div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:10px;border-bottom:2px solid '+cfg.c+'44">'
+      +'<span style="font-size:26px;line-height:1">'+cfg.i+'</span>'
+      +'<div>'
+      +'<div style="font-family:Orbitron,monospace;font-size:14px;font-weight:700;color:'+cfg.c+';letter-spacing:1px">'+f.crimeType+'</div>'
+      +'<div style="font-size:9px;color:#64748b;letter-spacing:2px;font-family:Share Tech Mono,monospace;margin-top:2px">CCTNS RECORD · TIRUCHIRAPALLI</div>'
+      +'</div></div>'
+      +'<table style="width:100%;border-collapse:collapse">'+trs+'</table>'
+      +'<div style="margin-top:10px;padding:6px 10px;border-radius:6px;text-align:center;font-family:Orbitron,monospace;font-size:10px;font-weight:700;letter-spacing:1px;background:'+cfg.c+'22;color:'+cfg.c+';border:1px solid '+cfg.c+'55">'
+      +badge+' — SEVERITY '+f.severity+'/5'
+      +'</div>'
+      +'</div>';
+  };
+
+  const addDotToMap = (f, map) => {
+    const cfg=CCFG[f.crimeType]||{c:'#888',i:''};
+    const sz=12+f.severity*2;
+    const ic=L.divIcon({html:`<div style="background:${cfg.c};width:${sz}px;height:${sz}px;border-radius:50%;border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:${6+f.severity}px;box-shadow:0 0 ${f.severity*4}px ${cfg.c};animation:pulse-m 2s ease-in-out infinite">${f.severity>=4?cfg.i:''}</div>`,className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+    const m=L.marker([f.lat,f.lng],{icon:ic}).bindPopup(mkPopup(f)).addTo(map);
+    layersRef.current.push(m);
+  };
+
+  const renderHeat = () => {
+    const pts=firs.map(f=>[f.lat,f.lng,f.severity*.2]);
+    if(L.heatLayer) try{heatRef.current=L.heatLayer(pts,{radius:35,blur:25,maxZoom:17,gradient:{'.2':'#0000ff','.4':'#00ff00','.6':'#ffff00','.8':'#ff6600','1':'#ff0000'}}).addTo(mapInstance.current);}catch(e){}
+    firs.forEach(f=>addDotToMap(f,mapInstance.current));
+  };
+  const renderMarkers = () => {
+    firs.forEach(f=>{
+      const cfg=CCFG[f.crimeType]||{c:'#888',i:'⚠️'};
+      const ic=L.divIcon({html:`<div style="background:${cfg.c};padding:4px 8px;border-radius:5px;color:white;font-size:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);font-family:monospace">${cfg.i} ${f.crimeType}</div>`,className:'',iconAnchor:[40,16]});
+      const m=L.marker([f.lat,f.lng],{icon:ic}).bindPopup(mkPopup(f)).addTo(mapInstance.current);
+      layersRef.current.push(m);
+    });
+  };
+  const renderZones = () => {
+    const ar={};
+    firs.forEach(f=>{if(!ar[f.area])ar[f.area]={c:0,lat:f.lat,lng:f.lng,types:new Set(),s:0};ar[f.area].c++;ar[f.area].types.add(f.crimeType);ar[f.area].s+=f.severity;});
+    Object.entries(ar).forEach(([area,d])=>{
+      const avg=d.s/d.c;
+      const col=avg>=4.5?'#ff0000':avg>=3.5?'#ff6600':avg>=2.5?'#ffaa00':avg>=1.5?'#ffff00':'#00ff88';
+      const circ=L.circle([d.lat,d.lng],{radius:180+d.c*75,color:col,fillColor:col,fillOpacity:.22,weight:2})
+        .bindPopup(`<div style="font-family:Orbitron,monospace;min-width:180px;color:#f0f8ff"><b style="color:${col}">${area}</b><br><small>${d.c} FIRs · Avg Sev ${avg.toFixed(1)}/5 · ${d.types.size} types</small><br><div style="margin-top:5px;font-size:10px;text-align:center;padding:3px;border-radius:4px;background:${col}22;color:${col};border:1px solid ${col}44">${avg>=4.5?'🔴 CRITICAL':avg>=3.5?'🟠 HIGH RISK':avg>=2.5?'🟡 MODERATE':'🟢 LOW RISK'}</div></div>`)
+        .addTo(mapInstance.current);
+      const lbl=L.divIcon({html:`<div style="background:${col}22;border:1px solid ${col};border-radius:4px;padding:2px 7px;font-size:9px;color:${col};font-family:Orbitron,sans-serif;font-weight:700;white-space:nowrap">${area}<br><span style="font-size:8px;opacity:.8">${d.c} FIRs</span></div>`,className:'',iconAnchor:[35,14]});
+      const lm=L.marker([d.lat,d.lng],{icon:lbl}).addTo(mapInstance.current);
+      layersRef.current.push(circ);layersRef.current.push(lm);
+    });
+  };
+  const renderPatrol = () => {
+    [{pts:PATROL_ROUTES.night,c:'#ff2244',n:'🌙 Night Patrol'},{pts:PATROL_ROUTES.day,c:'#00c8ff',n:'☀️ Day Patrol'},{pts:PATROL_ROUTES.women,c:'#f472b6',n:'👩 Women Safety'}].forEach(r=>{
+      const pl=L.polyline(r.pts,{color:r.c,weight:3,opacity:.85,dashArray:'10,5'}).bindPopup(`<div style="font-family:Orbitron,monospace;font-size:13px;color:${r.c}">${r.n}</div>`).addTo(mapInstance.current);
+      const ic=L.divIcon({html:`<div style="background:${r.c};border-radius:50%;width:14px;height:14px;border:2px solid white;box-shadow:0 0 8px ${r.c}"></div>`,className:'',iconSize:[14,14],iconAnchor:[7,7]});
+      const pm=L.marker(r.pts[0],{icon:ic}).addTo(mapInstance.current);
+      layersRef.current.push(pl);layersRef.current.push(pm);
+    });
+    firs.filter(f=>f.crimeType==='Road Accident').forEach(a=>{
+      const ic=L.divIcon({html:`<div style="background:#ff6b00;border-radius:3px;padding:2px 6px;font-size:9px;color:white;font-weight:bold">⚠️ ACCIDENT ZONE</div>`,className:'',iconAnchor:[44,11]});
+      const m=L.marker([a.lat,a.lng],{icon:ic}).bindPopup(mkPopup(a)).addTo(mapInstance.current);
+      layersRef.current.push(m);
+    });
+  };
+
+  return (
+    <div className="map-wrap">
+      <div id="leaflet-map" style={{width:'100%',height:'100%'}}/>
+      <div className="map-btns">
+        {[['heatmap','🔥 HEATMAP'],['markers','📍 MARKERS'],['zones','🗺️ ZONES'],['patrol','🚔 PATROL']].map(([v,l])=>(
+          <button key={v} className={`mb ${view===v?'active':''} ${v==='patrol'?'danger':''}`} onClick={()=>setView(v)}>{l}</button>
+        ))}
+        <button className="mb" onClick={onExport}>📥 EXPORT</button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════
+// RIGHT SIDEBAR
+// ═══════════════════════════════════════
+function RightSidebar({ firs, setFirs, addNotif, setView }) {
+  const [rTab, setRTab] = useState('new');
+  const [sosActive, setSosActive] = useState(false);
+  const [dispatch, setDispatch] = useState(null);
+  const [aiMsgs, setAiMsgs] = useState([{role:'bot',text:'Hello Officer! Ask me about crime patterns, hotspots, or predictions for Tiruchirapalli.'}]);
+  const [aiInput, setAiInput] = useState('');
+  const [aiThinking, setAiThinking] = useState(false);
+  const [weather, setWeather] = useState(null);
+  const [ipcSearch, setIpcSearch] = useState('');
+  const [pred, setPred] = useState([]);
+  // FIR Form
+  const [form, setForm] = useState({act:'IPC',ipc:'',crime:'',area:'',ps:'Central PS',date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().substring(0,5),lat:'',lng:'',victim:'',sev:'3',accused:''});
+
+  // Real-time predictions — refresh every 60 seconds
+  useEffect(() => {
+    const calc = (w) => {
+      const h=new Date().getHours(),mo=new Date().getMonth(),dow=new Date().getDay();
+      const night=h>=20||h<=6,lateNight=h>=22||h<=4,earlyMorn=h>=4&&h<=8;
+      const summer=mo>=3&&mo<=7,winter=mo>=11||mo<=1,weekend=dow===0||dow===6;
+      const temp=w?w.temp:30,hum=w?w.hum:65,rain=w?w.rain:false;
+      const hF=Math.max(0,Math.min(28,(temp-22)*2.2)),humF=hum>75?12:hum>60?5:0;
+      return [
+        {l:'Theft',       pct:Math.min(98,Math.round((lateNight?84:night?69:35)+(weekend?8:0)+(rain?-5:0))),c:'#DAA520'},
+        {l:'Robbery',     pct:Math.min(98,Math.round((lateNight?76:night?61:22)+(weekend?10:0)+hF*.4)),c:'#FFA500'},
+        {l:'Harassment',  pct:Math.min(98,Math.round((night?63:29)+hF*.5+(weekend?12:0))),c:'#FF1493'},
+        {l:'Drug Activity',pct:Math.min(98,Math.round((lateNight?71:night?59:35)+(summer?14:0))),c:'#9400D3'},
+        {l:'Domestic Viol',pct:Math.min(98,Math.round(42+(night?12:0)+(winter?10:0)+(weekend?8:0))),c:'#FF69B4'},
+        {l:'Road Accident',pct:Math.min(98,Math.round((earlyMorn?82:lateNight?76:36)+(rain?18:0))),c:'#00CED1'},
+        {l:'Public Disorder',pct:Math.min(98,Math.round(15+hF*.8+humF*.5+(weekend?10:0))),c:'#ff2244'},
+      ];
+    };
+    const update = () => setPred(calc(weather));
+    update();
+    const t = setInterval(update, 60000);
+    return () => clearInterval(t);
+  }, [weather]);
+
+  // Real weather from Open-Meteo
+  useEffect(() => {
+    const fetchW = async () => {
+      try {
+        const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=10.7905&longitude=78.7047&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code,apparent_temperature&wind_speed_unit=kmh&timezone=Asia%2FKolkata',{signal:AbortSignal.timeout(6000)});
+        const d = await r.json();
+        const c = d.current;
+        setWeather({temp:Math.round(c.temperature_2m),hum:Math.round(c.relative_humidity_2m),feels:Math.round(c.apparent_temperature),wind:Math.round(c.wind_speed_10m),rain:c.precipitation>0||c.weather_code>=61,code:c.weather_code,src:'LIVE'});
+      } catch(e) {
+        const mo=new Date().getMonth(),hot=mo>=3&&mo<=8;
+        setWeather({temp:hot?31:24,hum:hot?68:55,feels:hot?33:25,wind:10,rain:false,code:1,src:'EST'});
+      }
+    };
+    fetchW();
+    const t = setInterval(fetchW, 600000);
+    return () => clearInterval(t);
+  }, []);
+
+  const wIcon = weather ? (weather.code>=95?'⛈️':weather.code>=61?'🌧️':weather.code>=3?'⛅':weather.code>=1?'🌤️':'☀️') : '...';
+
+  // Live preview when form changes
+  useEffect(() => {
+    if (!form.crime) return;
+    const ac = AREA_COORDS[form.area];
+    const lat = form.lat ? parseFloat(form.lat) : ac?.lat;
+    const lng = form.lng ? parseFloat(form.lng) : ac?.lng;
+    if (lat && lng && window._rsPreview) window._rsPreview(lat, lng, form.crime, parseInt(form.sev)||3, form.area);
+  }, [form.crime, form.area, form.sev, form.lat, form.lng]);
+
+  // Auto-fill lat/lng when area selected
+  const handleAreaChange = (area) => {
+    const ac = AREA_COORDS[area];
+    setForm(f=>({...f, area, lat:ac?String(ac.lat):'', lng:ac?String(ac.lng):''}));
+  };
+
+  const submitFIR = () => {
+    if (!form.ipc||!form.crime||!form.area) { addNotif('❌ Error','Fill Section, Crime Type and Area','err'); return; }
+    const ac=AREA_COORDS[form.area]||{lat:10.7905+((Math.random()-.5)*.04),lng:78.7047+((Math.random()-.5)*.04)};
+    const fir = {
+      id:'FIR-'+new Date().getFullYear()+'-'+String(firs.length+1).padStart(3,'0'),
+      ipc:form.ipc, act:form.act, crimeType:form.crime, area:form.area, ps:form.ps,
+      date:form.date||new Date().toISOString().split('T')[0],
+      time:form.time||new Date().toTimeString().substring(0,5),
+      lat:form.lat&&!isNaN(parseFloat(form.lat))?parseFloat(form.lat):ac.lat,
+      lng:form.lng&&!isNaN(parseFloat(form.lng))?parseFloat(form.lng):ac.lng,
+      severity:parseInt(form.sev)||3, victim:form.victim||'', accused:form.accused||'Unknown', status:'Under Investigation'
+    };
+    setFirs(prev=>[...prev,fir]);
+    if (window._rsAddMarker) window._rsAddMarker(fir);
+    if (window._rsMap) window._rsMap.flyTo([fir.lat,fir.lng],15,{duration:1});
+    addNotif('✅ FIR Registered — MAP UPDATED',`${fir.id} · ${form.crime} at ${form.area}`,'ok');
+    setForm(f=>({...f,ipc:'',crime:'',area:'',accused:'',lat:'',lng:''}));
+  };
+
+  const triggerSOS = () => {
+    if (sosActive) { setSosActive(false); setDispatch(null); return; }
+    setSosActive(true);
+    setTimeout(() => {
+      const units=['PCR-01','PCR-02','MTR-01','WOMEN-01'];
+      const unit=units[Math.floor(Math.random()*units.length)];
+      const areas=['Srirangam','Thillai Nagar','Woraiyur','Palakarai'];
+      const eta=Math.floor(Math.random()*5)+3;
+      setDispatch({unit,eta,loc:areas[Math.floor(Math.random()*areas.length)]});
+      addNotif('🚨 DISPATCH CONFIRMED',`Unit ${unit} en route — ETA ${eta} min`,'err');
+    }, 2000);
+  };
+
+  const sendAI = () => {
+    const q = aiInput.trim(); if (!q) return;
+    setAiMsgs(m=>[...m,{role:'user',text:q}]);
+    setAiInput(''); setAiThinking(true);
+    setTimeout(() => {
+      const ql=q.toLowerCase();
+      const areas2={};firs.forEach(f=>{if(!areas2[f.area])areas2[f.area]=0;areas2[f.area]++;});
+      const topArea=Object.entries(areas2).sort((a,b)=>b[1]-a[1])[0];
+      const types2={};firs.forEach(f=>{if(!types2[f.crimeType])types2[f.crimeType]=0;types2[f.crimeType]++;});
+      const topType=Object.entries(types2).sort((a,b)=>b[1]-a[1])[0];
+      const nightC=firs.filter(f=>{const h=parseInt(f.time.split(':')[0]);return h>=20||h<=6;}).length;
+      const arrC=firs.filter(f=>f.status==='Arrested').length;
+      const womenC=firs.filter(f=>f.victim==='Female'||f.victim==='Minor').length;
+      let reply = `🤖 Analysis on ${firs.length} FIRs: Crime index = ${Math.round(firs.reduce((a,f)=>a+f.severity,0)/firs.length*20)}/100. Top concern: ${topType?.[0]}. Ask me about areas, peak times, predictions, or patrol recommendations.`;
+      if(ql.includes('danger')||ql.includes('worst')||ql.includes('most crime')) reply=`📊 ${topArea?.[0]} leads with ${topArea?.[1]} FIRs (${Math.round((topArea?.[1]||0)/firs.length*100)}% of all crime). Recommend dense patrol coverage, especially 8 PM–2 AM. Second highest: check Rank panel on left.`;
+      else if(ql.includes('theft')||ql.includes('common')) reply=`🔍 Most common crime: ${topType?.[0]} (${topType?.[1]} cases, ${Math.round((topType?.[1]||0)/firs.length*100)}%). Suggest community awareness + property marking drives. Evening hours 6–10 PM are peak time.`;
+      else if(ql.includes('night')||ql.includes('time')||ql.includes('when')) reply=`⏰ ${nightC} of ${firs.length} crimes (${Math.round(nightC/firs.length*100)}%) occur 8 PM–6 AM. Critical window: 10 PM–2 AM. Deploy additional night shift units PCR-01 and MTR-01.`;
+      else if(ql.includes('women')||ql.includes('female')||ql.includes('safety')) reply=`👩 ${womenC} incidents involve women/minors. Primary risk areas: K.K. Nagar, Woraiyur, Thillai Nagar. Activate WOMEN-01 patrol route. Install CCTVs at bus stops and deserted roads.`;
+      else if(ql.includes('predict')||ql.includes('forecast')||ql.includes('next')) reply=`🔮 Prediction: 15–20% theft spike expected next month. Drug activity peaks during summer evenings (Apr–Jul). Pre-emptive raids recommended in Kattur corridor. Reinforce NH-67 patrol on weekends.`;
+      else if(ql.includes('arrest')||ql.includes('solved')) reply=`✅ Arrest rate: ${arrC}/${firs.length} = ${Math.round(arrC/firs.length*100)}%. National average is 44%. Performance: ${Math.round(arrC/firs.length*100)>=44?'ABOVE':'BELOW'} average. Focus: improve drug trafficking investigation closure rate.`;
+      else if(ql.includes('drug')||ql.includes('ndps')) reply=`💊 ${firs.filter(f=>f.act==='NDPS').length} NDPS cases. Hotspot: Kattur-Ariyamangalam corridor. Peak time: 10 PM–2 AM. Recommend joint raid with STF on NH-67 entry points.`;
+      else if(ql.includes('weather')||ql.includes('temp')) reply=`🌡️ Current: ${weather?.temp||'—'}°C, ${weather?.hum||'—'}% humidity. ${(weather?.temp||30)>=32?'HIGH HEAT increases aggression by ~40%.':weather?.rain?'Rain conditions increase accident risk by ~45%.':'Moderate conditions — normal patrol protocol.'}`;
+      setAiMsgs(m=>[...m,{role:'bot',text:reply}]);
+      setAiThinking(false);
+    }, 1200+Math.random()*600);
+  };
+
+  const PATROL_UNITS = [
+    {i:'🚔',n:'PCR-01',l:'Central Zone',a:true,speed:'40 km/h',fuel:82},
+    {i:'🚔',n:'PCR-02',l:'Srirangam',   a:true,speed:'0 km/h', fuel:91},
+    {i:'🏍️',n:'MTR-01',l:'Woraiyur',    a:true,speed:'28 km/h',fuel:67},
+    {i:'👮',n:'WOMEN-01',l:'Hwy Patrol', a:true,speed:'55 km/h',fuel:74},
+    {i:'🚁',n:'HWY-01', l:'NH-67',       a:false,speed:'0 km/h',fuel:45},
+  ];
+
+  const ipcFiltered = ipcSearch ? IPC_REF.filter(i=>i.s.includes(ipcSearch)||i.d.toLowerCase().includes(ipcSearch.toLowerCase())) : IPC_REF;
+
+  return (
+    <aside className="sr">
+      {/* SOS */}
+      <div className="card r">
+        <div className="ct"><span>🚨</span> Emergency Dispatch</div>
+        <button className={`sos-btn ${sosActive?'active':''}`} onClick={triggerSOS}>
+          {sosActive&&!dispatch?'🔴 DISPATCHING...':sosActive&&dispatch?'✅ UNIT DISPATCHED — TAP TO CANCEL':'🚨 SOS — DISPATCH NOW'}
+        </button>
+        <div style={{textAlign:'center',fontSize:'9px',color:'#475569',fontFamily:'Share Tech Mono,monospace',marginTop:5}}>
+          {dispatch?`Unit ${dispatch.unit} EN ROUTE — ETA ${dispatch.eta} min`:'CLICK TO DISPATCH NEAREST PATROL UNIT'}
+        </div>
+        {dispatch && <div className="dispatch-info">
+          <div className="di-row"><span>Unit</span><span>{dispatch.unit}</span></div>
+          <div className="di-row"><span>ETA</span><span>{dispatch.eta} min</span></div>
+          <div className="di-row"><span>Location</span><span>{dispatch.loc}</span></div>
+          <div className="di-row"><span>Status</span><span>EN ROUTE ●</span></div>
+        </div>}
+      </div>
+
+      {/* FIR FORM */}
+      <div className="card r">
+        <div className="ct"><span>📝</span> Register FIR</div>
+        <div className="tabs">
+          <button className={`tab ${rTab==='new'?'active':''}`} onClick={()=>setRTab('new')}>NEW FIR</button>
+          <button className={`tab ${rTab==='rec'?'active':''}`} onClick={()=>setRTab('rec')}>RECENT</button>
+        </div>
+        {rTab==='new' && <>
+          <div className="fg2" style={{marginBottom:7}}>
+            <div className="fg"><div className="fl">Act *</div>
+              <select value={form.act} onChange={e=>setForm(f=>({...f,act:e.target.value}))}>
+                {['IPC','NDPS','Arms','Excise','SC/ST','Gambling'].map(a=><option key={a}>{a}</option>)}
+              </select>
+            </div>
+            <div className="fg"><div className="fl">Section *</div><input type="text" value={form.ipc} onChange={e=>setForm(f=>({...f,ipc:e.target.value}))} placeholder="e.g. 302"/></div>
+          </div>
+          <div className="fg" style={{marginBottom:7}}><div className="fl">Crime Type *</div>
+            <select value={form.crime} onChange={e=>setForm(f=>({...f,crime:e.target.value}))}>
+              <option value="">-- Select Crime Type --</option>
+              {Object.keys(CCFG).map(t=><option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <div className="fg" style={{marginBottom:7}}><div className="fl">Area *</div>
+            <select value={form.area} onChange={e=>handleAreaChange(e.target.value)}>
+              <option value="">-- Select Area --</option>
+              {Object.keys(AREA_COORDS).map(a=><option key={a}>{a}</option>)}
+            </select>
+          </div>
+          <div className="fg" style={{marginBottom:7}}><div className="fl">Police Station</div>
+            <select value={form.ps} onChange={e=>setForm(f=>({...f,ps:e.target.value}))}>
+              {['Central PS','Srirangam PS','Ariyamangalam PS','Woraiyur PS','Traffic PS'].map(p=><option key={p}>{p}</option>)}
+            </select>
+          </div>
+          <div className="fg2" style={{marginBottom:7}}>
+            <div className="fg"><div className="fl">Date</div><input type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/></div>
+            <div className="fg"><div className="fl">Time</div><input type="time" value={form.time} onChange={e=>setForm(f=>({...f,time:e.target.value}))}/></div>
+          </div>
+          <div className="fg2" style={{marginBottom:7}}>
+            <div className="fg"><div className="fl">Latitude</div><input type="text" value={form.lat} onChange={e=>setForm(f=>({...f,lat:e.target.value}))} placeholder="10.7905"/></div>
+            <div className="fg"><div className="fl">Longitude</div><input type="text" value={form.lng} onChange={e=>setForm(f=>({...f,lng:e.target.value}))} placeholder="78.7047"/></div>
+          </div>
+          <div className="fg2" style={{marginBottom:7}}>
+            <div className="fg"><div className="fl">Victim</div>
+              <select value={form.victim} onChange={e=>setForm(f=>({...f,victim:e.target.value}))}>
+                <option value="">N/A</option>
+                {['Male','Female','Minor','Elderly','Multiple'].map(v=><option key={v}>{v}</option>)}
+              </select>
+            </div>
+            <div className="fg"><div className="fl">Severity 1–5</div>
+              <select value={form.sev} onChange={e=>setForm(f=>({...f,sev:e.target.value}))}>
+                <option value="1">1 — Minor</option><option value="2">2 — Low</option>
+                <option value="3">3 — Medium</option><option value="4">4 — High</option>
+                <option value="5">5 — Critical</option>
+              </select>
+            </div>
+          </div>
+          <div className="fg" style={{marginBottom:9}}><div className="fl">Accused</div><input type="text" value={form.accused} onChange={e=>setForm(f=>({...f,accused:e.target.value}))} placeholder="Known / Unknown / Gang"/></div>
+          {form.crime && <div style={{background:'rgba(0,200,255,0.08)',border:'1px solid rgba(0,200,255,0.2)',borderRadius:6,padding:'6px 10px',fontSize:10,color:'#00c8ff',marginBottom:8,textAlign:'center'}}>
+            {CCFG[form.crime]?.i} Preview marker shown on map — fill area to locate
+          </div>}
+          <button className="btn-red" onClick={submitFIR}>⚡ REGISTER IN CCTNS — MAP UPDATES INSTANTLY</button>
+        </>}
+        {rTab==='rec' && <div style={{maxHeight:300,overflowY:'auto',scrollbarWidth:'thin'}}>
+          {[...firs].reverse().slice(0,15).map(f=>{
+            const cfg=CCFG[f.crimeType]||{c:'#888'};
+            return <div key={f.id} className="frow" onClick={()=>{if(window._rsMap)window._rsMap.flyTo([f.lat,f.lng],16,{duration:1.5});}}>
+              <div className="fid">{f.id}</div>
+              <div className="ftype" style={{color:cfg.c}}>{cfg.i||''} {f.crimeType}</div>
+              <div className="fmeta"><span>{f.area}</span><span>{f.date}</span></div>
+              <div className="fsev" style={{background:cfg.c,boxShadow:`0 0 5px ${cfg.c}`}}/>
+            </div>;
+          })}
+        </div>}
+      </div>
+
+      {/* AI ANALYST */}
+      <div className="card p">
+        <div className="ct"><span>🤖</span> AI Crime Analyst</div>
+        <div className="ai-chat" ref={el=>{if(el)el.scrollTop=el.scrollHeight;}}>
+          {aiMsgs.map((m,i)=><div key={i} className={`ai-msg ${m.role}`}>{m.role==='bot'?'🤖 ':''}{m.text}</div>)}
+          {aiThinking && <div className="ai-msg bot" style={{color:'#c084fc'}}>🤖 Analyzing data...</div>}
+        </div>
+        <div className="ai-input-wrap">
+          <input className="ai-input" value={aiInput} onChange={e=>setAiInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&sendAI()} placeholder="Ask about crime patterns..."/>
+          <button className="ai-send" onClick={sendAI}>➤</button>
+        </div>
+        <div style={{marginTop:6,display:'flex',gap:4,flexWrap:'wrap'}}>
+          {['Most dangerous area?','Peak crime time?','Women safety?','Next week forecast'].map(q=>(
+            <button key={q} onClick={()=>{setAiInput(q);setTimeout(sendAI,100);}} style={{background:'rgba(192,132,252,.15)',border:'1px solid rgba(192,132,252,.3)',color:'#c084fc',borderRadius:10,padding:'3px 7px',fontSize:9,cursor:'pointer'}}>{q}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* WEATHER */}
+      <div className="card y">
+        <div className="ct"><span>🌡️</span> Weather–Crime Correlation</div>
+        <div style={{fontSize:9,color:'#475569',fontFamily:'Share Tech Mono,monospace',display:'flex',justifyContent:'space-between',marginBottom:6}}>
+          <span>Tiruchirapalli, TN</span>
+          <span style={{color:weather?.src==='LIVE'?'#00c8ff':'#fbbf24'}}>{weather?.src||'...'} · {weather?`${weather.wind}km/h`:'—'}</span>
+        </div>
+        <div className="wgrid">
+          <div className="witem"><span className="wicon">{wIcon}</span><div className="wval">{weather?.temp??'...'}°C</div><div className="wlbl">TEMPERATURE</div></div>
+          <div className="witem"><span className="wicon">💧</span><div className="wval">{weather?.hum??'...'}%</div><div className="wlbl">HUMIDITY</div></div>
+        </div>
+        {weather && <div style={{fontSize:9,color:'#94a3b8',textAlign:'center',marginBottom:7}}>Feels like {weather.feels}°C{weather.rain?' · 🌧️ Rain active':''}</div>}
+        <div style={{fontSize:9,color:'#475569',fontFamily:'Share Tech Mono,monospace',marginBottom:6}}>CRIME RISK CORRELATION</div>
+        {weather && [
+          {l:'Heat → Aggression',pct:Math.min(95,Math.round(30+Math.max(0,weather.temp-22)*2.5)),c:'#ff2244'},
+          {l:'Night → Theft',pct:new Date().getHours()>=20||new Date().getHours()<=6?82:35,c:'#DAA520'},
+          {l:'Rain → Accidents',pct:weather.rain?85:38,c:'#00CED1'},
+          {l:'Humidity → Unrest',pct:Math.min(90,Math.round(20+weather.hum*.55)),c:'#9400D3'},
+        ].map(c=>(
+          <div key={c.l} style={{marginBottom:6}}>
+            <div style={{display:'flex',justifyContent:'space-between',fontSize:9,color:'#94a3b8',marginBottom:2}}>
+              <span>{c.l}</span><span style={{color:c.c,fontFamily:'Share Tech Mono,monospace'}}>{c.pct}%</span>
+            </div>
+            <div className="corr-bar"><div className="corr-fill" style={{width:c.pct+'%',background:c.c}}/></div>
+          </div>
+        ))}
+        {weather && <div style={{marginTop:6,padding:'7px 10px',background:weather.temp>=34?'rgba(255,34,68,.08)':weather.rain?'rgba(0,200,255,.08)':'rgba(0,255,136,.06)',border:`1px solid ${weather.temp>=34?'rgba(255,34,68,.3)':weather.rain?'rgba(0,200,255,.3)':'rgba(0,255,136,.25)'}`,borderRadius:6,fontSize:10,color:weather.temp>=34?'#ff2244':weather.rain?'#00c8ff':'#00ff88'}}>
+          {weather.temp>=34?`🔴 EXTREME HEAT ${weather.temp}°C — Violent crime risk elevated +40%. Increase evening patrol density.`:weather.rain?`🌧️ RAIN CONDITIONS — Accident risk +45%. Reduce patrol speed, increase NH-67 visibility.`:`🟢 NORMAL CONDITIONS ${weather.temp}°C — Standard patrol protocol applies.`}
+        </div>}
+      </div>
+
+      {/* PREDICTIONS */}
+      <div className="card p">
+        <div className="ct"><span>🧠</span> Predictive Analysis</div>
+        <div style={{fontSize:9,color:'#475569',fontFamily:'Share Tech Mono,monospace',marginBottom:8,display:'flex',justifyContent:'space-between'}}>
+          <span>REAL-TIME RISK · AUTO-REFRESH 60s</span>
+          <span style={{color:pred.filter(p=>p.pct>=65).length>=3?'#ff2244':'#00ff88'}}>{pred.filter(p=>p.pct>=65).length>=3?'⚠️ ELEVATED':'🟢 NORMAL'}</span>
+        </div>
+        {pred.map(p=>{
+          const lvl=p.pct>=80?'CRITICAL':p.pct>=65?'HIGH':p.pct>=45?'MODERATE':'LOW';
+          const lc=p.pct>=80?'#ff2244':p.pct>=65?'#ff7c1f':p.pct>=45?'#fbbf24':'#00ff88';
+          return <div key={p.l} className="prow">
+            <div className="plbl">{p.l}</div>
+            <div className="pbar"><div className="pfill" style={{width:p.pct+'%',background:p.c}}/></div>
+            <div className="ppct-wrap"><span className="ppct" style={{color:p.c}}>{p.pct}%</span><span className="plvl" style={{color:lc}}>{lvl}</span></div>
+          </div>;
+        })}
+        <div style={{marginTop:6,fontSize:9,color:'#475569',borderTop:'1px solid #1e3a5f',paddingTop:6}}>⚙️ Factors: Time · Season · Weather · Day of week</div>
+      </div>
+
+      {/* RADAR */}
+      <div className="card">
+        <div className="ct"><span>📡</span> Live Threat Radar</div>
+        <div className="radar-wrap">
+          <svg className="radar-svg" viewBox="0 0 170 170" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="85" cy="85" r="78" fill="none" stroke="rgba(0,200,255,.1)" strokeWidth="1"/>
+            <circle cx="85" cy="85" r="58" fill="none" stroke="rgba(0,200,255,.1)" strokeWidth="1"/>
+            <circle cx="85" cy="85" r="38" fill="none" stroke="rgba(0,200,255,.15)" strokeWidth="1"/>
+            <circle cx="85" cy="85" r="18" fill="none" stroke="rgba(0,200,255,.2)" strokeWidth="1"/>
+            <line x1="7" y1="85" x2="163" y2="85" stroke="rgba(0,200,255,.07)" strokeWidth="1"/>
+            <line x1="85" y1="7" x2="85" y2="163" stroke="rgba(0,200,255,.07)" strokeWidth="1"/>
+            <g className="radar-sweep">
+              <path d="M85,85 L85,7 A78,78 0 0,1 153,111 Z" fill="url(#sg)" opacity=".6"/>
+            </g>
+            {[[65,68,.5,'#ff2244'],[105,62,1.2,'#ff7c1f'],[72,112,.8,'#ff2244'],[120,97,1.5,'#ff7c1f'],[52,85,.3,'#ff2244'],[115,127,.2,'#ff2244'],[88,48,2,'#fbbf24']].map(([cx,cy,d,c],i)=>(
+              <circle key={i} cx={cx} cy={cy} r="4" fill={c} className="radar-blip" style={{animationDelay:d+'s'}}/>
+            ))}
+            <circle cx="85" cy="85" r="4" fill="#00c8ff" opacity=".8"/>
+            <circle cx="85" cy="85" r="8" fill="none" stroke="#00c8ff" strokeWidth="1" opacity=".4"/>
+            <text x="85" y="5" textAnchor="middle" fill="rgba(0,200,255,.5)" fontSize="8" fontFamily="Share Tech Mono">N</text>
+            <text x="166" y="89" textAnchor="middle" fill="rgba(0,200,255,.5)" fontSize="8" fontFamily="Share Tech Mono">E</text>
+            <text x="85" y="168" textAnchor="middle" fill="rgba(0,200,255,.5)" fontSize="8" fontFamily="Share Tech Mono">S</text>
+            <text x="4" y="89" textAnchor="middle" fill="rgba(0,200,255,.5)" fontSize="8" fontFamily="Share Tech Mono">W</text>
+            <defs>
+              <radialGradient id="sg" cx="0" cy="0" r="1" gradientUnits="objectBoundingBox" gradientTransform="translate(.5 .5) rotate(90)">
+                <stop offset="0%" stopColor="rgba(0,200,255,.6)"/>
+                <stop offset="100%" stopColor="rgba(0,200,255,0)"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </div>
+      </div>
+
+      {/* PATROL UNITS */}
+      <div className="card">
+        <div className="ct"><span>🚔</span> Active Patrol Units</div>
+        {PATROL_UNITS.map(u=>(
+          <div key={u.n} className="punit" style={{opacity:u.a?1:.5}} onClick={()=>setView('patrol')}>
+            <div className="picon">{u.i}</div>
+            <div style={{flex:1,minWidth:0}}>
+              <div className="pname-row">
+                <span className="pname">{u.n}</span>
+                <span style={{fontSize:8,padding:'1px 5px',borderRadius:8,background:u.a?'rgba(0,255,136,.15)':'rgba(71,85,105,.3)',color:u.a?'#00ff88':'#475569',border:`1px solid ${u.a?'rgba(0,255,136,.3)':'rgba(71,85,105,.4)'}`}}>{u.a?'ACTIVE':'OFF DUTY'}</span>
+              </div>
+              <div className="ploc">{u.l} · {u.speed}</div>
+              <div className="fuel-bar">
+                <div style={{height:'100%',width:u.fuel+'%',background:u.fuel<50?'#ff2244':u.fuel<70?'#fbbf24':'#00ff88',borderRadius:2,transition:'width .5s'}}/>
+              </div>
+              <div style={{fontSize:8,color:'#475569',marginTop:1}}>Fuel: {u.fuel}%</div>
+            </div>
+            <div className={`pdot ${u.a?'':'off'}`}/>
+          </div>
+        ))}
+        <button className="btn-blue" style={{marginTop:4}} onClick={()=>setView('patrol')}>VIEW PATROL ROUTES ON MAP</button>
+      </div>
+
+      {/* IPC REFERENCE */}
+      <div className="card">
+        <div className="ct"><span>⚖️</span> IPC Quick Reference</div>
+        <input className="ipc-s" value={ipcSearch} onChange={e=>setIpcSearch(e.target.value)} placeholder="Search section or name..."/>
+        <div className="ipc-l">
+          {ipcFiltered.map(i=><div key={i.s} className="irow"><span className="ino">{i.s}</span><span className="idsc">{i.d}</span></div>)}
+        </div>
+      </div>
+
+      <div className="scroll-hint"><span>↓ SCROLL FOR MORE</span></div>
+    </aside>
+  );
+}
+
+// ═══════════════════════════════════════
+// MAIN APP COMPONENT
+// ═══════════════════════════════════════
+function App() {
+  const [user, setUser] = useState(null);
+  const [firs, setFirs] = useState([...DB]);
+  const [view, setView] = useState('heatmap');
+  const [notifs, setNotifs] = useState([]);
+  const [alertCount, setAlertCount] = useState(3);
+  const [filters, setFilters] = useState({crime:'all',act:'all',sev:'0',from:'2023-01-01',to:'2025-12-31'});
+  const [activeFilters, setActiveFilters] = useState({crime:'all',act:'all',sev:'0',from:'2023-01-01',to:'2025-12-31'});
+
+  const addNotif = useCallback((title, msg, type='ok') => {
+    const id = Date.now();
+    setNotifs(n=>[...n,{id,title,msg,type}]);
+    setTimeout(() => setNotifs(n=>n.filter(x=>x.id!==id)), 4500);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    const t = setInterval(() => setAlertCount(Math.floor(Math.random()*4)+2), 9000);
+    return () => clearInterval(t);
+  }, [user]);
+
+  // Live FIR simulation after login
+  useEffect(() => {
+    if (!user) return;
+    const t = setTimeout(() => {
+      const simFir = {id:'FIR-LIVE-'+Date.now(),ipc:'392',act:'IPC',crimeType:'Robbery',lat:10.795+((Math.random()-.5)*.02),lng:78.705+((Math.random()-.5)*.02),area:'Srirangam',ps:'Srirangam PS',date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().substring(0,5),severity:4,victim:'Male',accused:'Unknown',status:'Under Investigation'};
+      setFirs(prev=>[...prev,simFir]);
+      if(window._rsAddMarker) window._rsAddMarker(simFir);
+      addNotif('🔴 LIVE FIR RECEIVED','Robbery at Srirangam — Immediate Response Required','err');
+      setAlertCount(a=>a+1);
+    }, 30000);
+    return () => clearTimeout(t);
+  }, [user, addNotif]);
+
+  const filteredFirs = firs.filter(f => {
+    if(activeFilters.crime!=='all'&&f.crimeType!==activeFilters.crime)return false;
+    if(activeFilters.act!=='all'&&f.act!==activeFilters.act)return false;
+    if(activeFilters.sev!=='0'&&f.severity<parseInt(activeFilters.sev))return false;
+    if(activeFilters.from&&f.date<activeFilters.from)return false;
+    if(activeFilters.to&&f.date>activeFilters.to)return false;
+    return true;
+  });
+
+  const applyFilters = () => { setActiveFilters({...filters}); addNotif('✅ Filters Applied',`Showing ${filteredFirs.length} records`,'ok'); };
+  const clearFilters = () => { const d={crime:'all',act:'all',sev:'0',from:'2023-01-01',to:'2025-12-31'}; setFilters(d); setActiveFilters(d); };
+
+  const exportCSV = () => {
+    const rows=['FIR ID,Crime Type,Act,IPC,Area,PS,Date,Time,Severity,Status,Victim,Lat,Lng'].concat(filteredFirs.map(f=>`${f.id},${f.crimeType},${f.act},${f.ipc},${f.area},${f.ps},${f.date},${f.time},${f.severity},${f.status},${f.victim||'N/A'},${f.lat},${f.lng}`));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='REDSHIELD_v3_'+new Date().toISOString().split('T')[0]+'.csv';a.click();
+    addNotif('📥 Export Done',filteredFirs.length+' records exported','info');
+  };
+
+  const zoneCount = [...new Set(filteredFirs.map(f=>f.area))].length;
+
+  if (!user) return <LoginPage onLogin={(acc)=>{ setUser(acc); addNotif(`✅ Welcome, ${acc.name}`,`Logged in as ${acc.role} — ${acc.station}`,'ok'); }}/>;
+
+  return (
+    <div className="app">
+      <Notifications notifs={notifs}/>
+      <Header user={user} firCount={filteredFirs.length} zoneCount={zoneCount} alertCount={alertCount} onLogout={()=>{ setUser(null); setFirs([...DB]); }}/>
+      <div className="body-wrap">
+        <LeftSidebar firs={filteredFirs} filters={filters} setFilters={setFilters} onApply={applyFilters} onClear={clearFilters}/>
+        <MapPanel firs={filteredFirs} view={view} setView={setView} onExport={exportCSV}/>
+        <RightSidebar firs={filteredFirs} setFirs={setFirs} addNotif={addNotif} setView={setView}/>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>
